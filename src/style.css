@@ -19,7 +19,7 @@ body {
 }
 body {
   margin: 0;
-  background: var(--ground);
+  background: var(--sky);
   color: #fff;
   font:
     500 16px/1.5 'Noto Sans TC',
@@ -844,45 +844,36 @@ body:has(#gauge:not([hidden])) #hint {
     height: 46px;
   }
 }
-/* 手機瀏覽器的狀態列和網址列會跟著畫面上下緣的底色：上面接天空，下面接路面（到海邊換成沙） */
-#sky,
+/* 狀態列後面用網頁底色（天空），再淡淡接到畫面；墊在按鈕下面，不能蓋住按鈕 */
+#vig::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  background: linear-gradient(var(--sky), transparent);
+}
+/* 網址列後面會跟著畫面下緣這一條的顏色：接路面，到海邊換成沙 */
 #floor {
   display: none;
   position: fixed;
-  left: 0;
-  right: 0;
+  inset: auto 0 0;
   height: 14px;
-  pointer-events: none;
-  z-index: 5;
-}
-#sky {
-  top: 0;
-  background-color: var(--sky);
-}
-#floor {
-  bottom: 0;
   background-color: var(--ground);
+  pointer-events: none;
 }
-#sky::after,
 #floor::after {
   content: '';
   position: absolute;
-  inset: 100% 0 auto;
-  height: 32px;
-  background: linear-gradient(var(--sky), transparent);
-}
-#floor::after {
   inset: auto 0 100%;
+  height: 32px;
   background: linear-gradient(transparent, var(--ground));
 }
 @media (pointer: coarse) {
-  #sky,
   #floor {
     display: block;
   }
 }
 @media (display-mode: standalone) {
-  #sky,
   #floor {
     display: none; /* 從主畫面打開時沒有網址列，畫面本來就是滿的 */
   }
