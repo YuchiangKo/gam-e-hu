@@ -190,7 +190,18 @@ const CARS = {
     roof: [1.24, -1.98, 1.79],
   },
 };
+function taxiLamp(top) {
+  const s = mat('#f7f3e6');
+  return mesh(
+    new T.BoxGeometry(0.2, 0.17, 0.52),
+    [mat('#fff', { map: taxiT }), mat('#fff', { map: taxiT }), s, s, s, s],
+    -0.2,
+    top + 0.11,
+    0,
+  );
+}
 function sedan(kind, c, taxi) {
+  if (rideKit) return rideKit.car(kind, c, taxi);
   const K = CARS[kind],
     y = PAINT(c),
     g = new T.Group(),
@@ -232,18 +243,7 @@ function sedan(kind, c, taxi) {
     mesh(new RB(0.03, 0.13, 0.4, 2, 0.01), mat('#eceae0'), h + 0.012, 0.4, 0),
   );
   const o = grp(...bake(g, 1, 1).children);
-  if (taxi) {
-    const s = mat('#f7f3e6');
-    o.add(
-      mesh(
-        new T.BoxGeometry(0.2, 0.17, 0.52),
-        [mat('#fff', { map: taxiT }), mat('#fff', { map: taxiT }), s, s, s, s],
-        -0.2,
-        top + 0.11,
-        0,
-      ),
-    );
-  }
+  if (taxi) o.add(taxiLamp(top));
   return o;
 }
 const car = {
@@ -264,10 +264,11 @@ const car = {
         mesh(new T.SphereGeometry(0.085, 12, 10), new T.MeshBasicMaterial({ color: '#fffbe0' }), 0, 1.0, -0.59),
       );
     k.rotation.y = -Math.PI / 2;
-    const p = person({ shirt: '#a9665a', pants: '#3f4654', hair: '#2d2623', cap: '#e8e4da', h: 0.92 });
+    const p = person({ shirt: '#a9665a', pants: '#3f4654', hair: '#2d2623', cap: '#e8e4da', helmet: 1, h: 0.92 });
     p.position.set(-0.3, 0.12, 0);
     p.limbs[0].rotation.z = p.limbs[2].rotation.z = 1.15;
     p.limbs[1].rotation.z = p.limbs[3].rotation.z = 1.0;
+    rideKit?.scoot(k, '#4f7f95');
     const g = grp(k, p);
     g.scale.setScalar(1.12);
     return [g, 1.05];
@@ -336,11 +337,13 @@ const own = {
       mesh(new RB(0.21, 0.37, 0.06, 2, 0.03), g.brake, 0.92, 1.06, 4.02),
     );
     o.brake = g.brake;
+    rideKit?.bus(o);
     return [o, 1.1, 4];
   },
   rider() {
     const cs = ['#6f8a7c', '#b98a6a', '#566a7c', '#d9d4c9', '#8a7f95'],
-      m = mat(cs[R(5) | 0], { roughness: 0.28 }),
+      paint = cs[R(5) | 0],
+      m = mat(paint, { roughness: 0.28 }),
       d = mat('#2b2b2e'),
       t = new T.TorusGeometry(0.195, 0.055, 8, 18).rotateY(Math.PI / 2),
       k = grp(
@@ -364,15 +367,18 @@ const own = {
         hair: '#2d2623',
         cap: ['#e8e4da', '#c8564a', '#4f7f95', '#e0b34a'][R(4) | 0],
         long: R() < 0.4,
+        helmet: 1,
         h: 0.92,
       });
     p.rotation.y = Math.PI / 2;
     p.position.set(0, 0.12, 0.3);
     p.limbs[0].rotation.z = p.limbs[2].rotation.z = 1.15;
     p.limbs[1].rotation.z = p.limbs[3].rotation.z = 1;
-    if (R() < 0.5)
-      k.add(mesh(new RB(0.42, 0.38, 0.4, 3, 0.05), mat(['#c98f7c', '#7d9bb0', '#d6b45e'][R(3) | 0]), 0, 1.1, 0.86));
-    const o = grp(...bake(k, 1, 1).children, p);
+    const box = R() < 0.5 && ['#c98f7c', '#7d9bb0', '#d6b45e'][R(3) | 0];
+    if (box) k.add(mesh(new RB(0.42, 0.38, 0.4, 3, 0.05), mat(box), 0, 1.1, 0.86));
+    const old = grp(...bake(k, 1, 1).children),
+      o = grp(old, p);
+    Object.assign(o, { old, paint, box });
     o.scale.setScalar(1.08);
     return [o, 0.3, 1];
   },

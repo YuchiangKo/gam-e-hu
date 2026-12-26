@@ -1,7 +1,7 @@
 /* ---------- 街景：所有重複零件都合併成一次繪製 ---------- */
 const walls = [],
   scoots = [],
-  TINY = /^(grille|leaf|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
+  TINY = /^(grille|leaf|flow|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
   tiny = [],
   lotMesh = {}, // 各種零件的 InstancedMesh，28 會換成 Blender 模型
   lots = {},
@@ -27,27 +27,48 @@ const cube = new T.BoxGeometry(),
   TIN = ['#38383b', '#8f4433', '#3f5f52', '#38383b'];
 const SIGNS = [
     '進發五金行',
+    '阿桃麵店',
     '海順百貨',
-    '義成雨具行',
-    '東岸委託行',
-    '海興漁具行',
     '明月旅社',
-    '港邊理髮廳',
+    '義成雨具行',
+    '金滿銀樓',
+    '東岸委託行',
+    '老街豆花',
     '順安中藥房',
     '勝光照相館',
-    '福興碾米廠',
-    '阿桃麵店',
+    '海興漁具行',
     '三姊妹冰果室',
+    '福興碾米廠',
+    '港邊理髮廳',
+    '新美布莊',
+    '山城茶行',
+    '阿水仔餅舖',
+    '大同鐘錶行',
+    '文心書局',
+    '永豐醬園',
+    '雨港唱片行',
+    '春生青草茶',
+    '和記魚丸',
+    '合成西服號',
   ],
+  // 四種做法：琺瑯鐵牌、燈箱、手寫木牌、老式鐵皮招牌
   SC = [
-    ['#7f3d35', '#e9dfcb'],
-    ['#e4dbc7', '#6f3a31'],
-    ['#3f554e', '#e6decb'],
-    ['#dad1bd', '#3b4753'],
-    ['#46546a', '#e6decb'],
+    ['iron', '#7f3d35', '#e9dfcb'],
+    ['lamp', '#f3ead6', '#a8362c'],
+    ['wood', '#8a5f3b', '#f0e2c0'],
+    ['tin', '#3f554e', '#e6decb'],
+    ['lamp', '#efe6d2', '#2f5a86'],
+    ['iron', '#46546a', '#e6decb'],
+    ['wood', '#6b4630', '#e9c877'],
+    ['tin', '#dfd3b8', '#6f3a31'],
+    ['lamp', '#f0d98f', '#7a2f28'],
+    ['iron', '#e4dbc7', '#3b4753'],
+    ['tin', '#a8503f', '#f0e6d0'],
   ];
+let shopNo = 0; // 同一間店的橫招、直招用同一個店名，隔壁一定不同
 const inCross = (a, b) => CROSS.some(([p, q]) => b > p && a < q);
 for (const sd of [-1, 1]) {
+  shopNo = sd < 0 ? 0 : 12; // 對面的店也錯開
   let s = -174,
     i = 0;
   while (s < 178) {
@@ -66,7 +87,8 @@ for (const sd of [-1, 1]) {
       out = sd > 0 ? Math.PI : 0, // 讓零件正面朝馬路
       z = -mid,
       g0 = height(s),
-      y1 = Math.max(y + 3.2, g0 + 2.7);
+      y1 = Math.max(y + 3.2, g0 + 2.7),
+      no = shopNo++;
     i++;
     put('body', sd * 11.4, y1 + H / 2, z, 8.8, H, w - 0.12, col);
     put('body', sd * 12.4, (y1 + y) / 2 - 2, z, 6.8, y1 - y + 4, w - 0.12, '#94897c');
@@ -78,6 +100,7 @@ for (const sd of [-1, 1]) {
     Q() < 0.6
       ? put(i % 2 ? 'shop' : 'shopb', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, Q() < 0.5 ? '#fff' : '#cbb896')
       : put('shut', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, '#a9a59e');
+    const balcs = []; // 有陽台的樓層高度，直招要避開
     for (let f = 0; f < F; f++) {
       const wy = y1 + f * 3 + 1.75,
         n = w > 6 ? 2 : Q() < 0.5 ? 1 : 2;
@@ -94,18 +117,21 @@ for (const sd of [-1, 1]) {
           put('awn', fx - sd * 0.5, wy + 0.95, wz, 1, 0.06, ww + 0.4, TIN[(Q() * 4) | 0], 0, 0, sd * 0.4);
       }
       if (Q() < 0.28) {
+        balcs.push(y1 + f * 3 + 0.5);
         put('balc', fx - sd * 0.5, y1 + f * 3 + 0.35, z, 1, 0.7, w - 0.5, '#cdc6b9', out);
-        for (let k = 0; k < 4; k++)
+        for (let k = 0; k < 4; k++) {
+          const pick = (Q() * 3) | 0;
           put(
-            'leaf',
+            pick == 2 ? 'flow' : 'leaf',
             fx - sd * 0.8,
             y1 + f * 3 + 0.85,
             z + (k - 1.5) * w * 0.2,
             0.32,
             0.34,
             0.36,
-            ['#6f8258', '#586d49', '#b98a90'][(Q() * 3) | 0],
+            ['#6f8258', '#586d49', '#b98a90'][pick],
           );
+        }
       }
     }
     const top = y1 + H;
@@ -116,9 +142,13 @@ for (const sd of [-1, 1]) {
       put('tank', sd * 9.4, top + 1.5, z, 0.75, 1.6, 0.75);
       put('trim', sd * 9.4, top + 0.45, z, 1.1, 0.7, 1.1, '#9a8f8a');
     }
-    if (Q() < 0.42) put('sign' + ((Q() * 12) | 0), sd * 6.35, y1 + 1.9 + Q(1.6), z + w / 2 - 0.4, 0.8, 2.2, 0.1);
+    if (Q() < 0.42 && Q() >= 0) {
+      const sy = y1 + 1.9 + Q(1.6),
+        far = balcs.some((b) => Math.abs(b - sy) < 1.75); // 擋到陽台就往外掛
+      put('sign', sd * (far ? 5.71 : 6.35), sy, z + w / 2 - 0.4, far ? 0.62 : 0.8, 2.2, 0.1, no, sd, 0);
+    }
     if (i % 2) put('maj', fx - sd * 0.02, y1 + 0.46, z, 0.1, 0.46, w - 0.2);
-    if (Q() < 0.5) put('fas' + ((Q() * 12) | 0), fx - sd * 0.2, y1 + 0.08, z, 0.1, 0.62, Math.min(3.4, w * 0.62));
+    if (Q() < 0.5 && Q() >= 0) put('fas', fx - sd * 0.2, y1 + 0.08, z, 0.1, 0.62, Math.min(3.4, w * 0.62), no);
     if (Q() < 0.5) put('awn', sd * 6.6, y1 - 0.35, z, 1.7, 0.07, w - 0.5, TIN[(Q() * 4) | 0], 0, 0, sd * 0.28);
     if (Q() < 0.3) {
       const n = Q() < 0.5 ? 1 : 2 + ((Q() * 2) | 0),
@@ -315,15 +345,26 @@ for (const [a, b] of JUNC) {
         put('body', cx, y + H / 2 - 1, z, w - 0.1, H + 2, 8, col);
         put('trim', cx, y + 3.1, fz, w, 0.25, 0.3, '#e3ddd1');
         put('trim', cx, y + H, fz, w, 0.25, 0.3, '#e3ddd1');
-        put(Q() < 0.6 ? (i % 2 ? 'shop' : 'shopb') : 'shut', cx, y + 1.45, fz + e * 0.06, 0.1, 2.6, w - 1.2, '#fff', Math.PI / 2);
+        put(
+          Q() < 0.6 ? (i % 2 ? 'shop' : 'shopb') : 'shut',
+          cx,
+          y + 1.45,
+          fz + e * 0.06,
+          0.1,
+          2.6,
+          w - 1.2,
+          '#fff',
+          Math.PI / 2,
+        );
         for (let f = 0; f < F; f++)
           for (const q of [-0.24, 0.24]) {
             const wy = y + 4.9 + f * 3;
             put('trim', cx + q * w, wy, fz + e * 0.03, 1.6, 1.6, 0.14, '#2f5b4c');
             put(Q() < 0.35 ? 'glow' : 'glass', cx + q * w, wy, fz + e * 0.07, 1.36, 1.36, 0.14);
           }
-        if (Q() < 0.6) put('awn', cx, y + 3, fz + e * 0.7, 1.5, 0.07, w - 0.6, TIN[(Q() * 4) | 0], Math.PI / 2, 0, e * 0.28);
-        if (Q() < 0.45) put('sign' + ((Q() * 12) | 0), cx - w * 0.4, y + 5.6, fz + e * 0.55, 0.14, 2.2, 0.8);
+        if (Q() < 0.6)
+          put('awn', cx, y + 3, fz + e * 0.7, 1.5, 0.07, w - 0.6, TIN[(Q() * 4) | 0], Math.PI / 2, 0, e * 0.28);
+        if (Q() < 0.45 && Q() >= 0) put('sign', cx - w * 0.4, y + 5.6, fz + e * 0.55, 0.14, 2.2, 0.8, shopNo++, 0, -e);
         x += w;
       }
     }
@@ -371,7 +412,8 @@ for (const [a, b] of JUNC) {
   put('glow', x, y + 1.7, -s + 2.05, 2.6, 2.8, 0.1);
 }
 {
-  const bx = (k, x, y, z, a, b, c, col, ry = 0) => put0(k, x, SEA + y, z, a, b, c, col, ry);
+  // far. 開頭的零件，載入 Blender 遠景後會整批換掉
+  const bx = (k, x, y, z, a, b, c, col, ry = 0) => put0('far.' + k, x, SEA + y, z, a, b, c, col, ry);
   // 右邊防波堤與燈塔
   for (let i = 0; i < 16; i++) bx('soft', 26 + i * 6, 1.0, -352 - i * 3.4, 6.6, 2.6, 5, '#a9a79f', 0.5);
   for (let i = 0; i < 4; i++)
@@ -412,7 +454,7 @@ for (const [a, b] of JUNC) {
     bx('trim', x, 33, -468, 14, 1.8, 1.6, c);
     bx('trim', x - 14, 35.4, -468, 66, 1.7, 1.9, c);
     bx('trim', x, 44, -468, 1.2, 18, 1.2, c);
-    put0('trim', x - 16, SEA + 44, -468, 36, 0.5, 0.5, c, 0, 0, 0.5);
+    put0('far.trim', x - 16, SEA + 44, -468, 36, 0.5, 0.5, c, 0, 0, 0.5);
     bx('trim', x - 24, 33.6, -468, 3, 2.2, 3, '#e9e4d8');
     for (let k = 0; k < 5; k++)
       for (let y = 0; y < 2 + ((k + i) % 3); y++)
@@ -438,9 +480,9 @@ for (const [cx, cz, w, d, h, sd] of [
       b = Q(8, 4),
       x = cx + (u * w) / 2,
       z = cz + (v * d) / 2;
-    put0('trim', x, SEA + y + b * 0.35, z, a, b, a, PAL[(Q() * 9) | 0], Q(0.5, -0.5));
+    put0('house' + (i % 3), x, SEA + y + b * 0.35, z, a, b, a, PAL[(Q() * 9) | 0], Q(0.5, -0.5));
     put0(
-      'trim',
+      'hroof',
       x,
       SEA + y + b * 0.86,
       z,
@@ -540,7 +582,7 @@ for (const [cx, cz, w, d, h, sd] of [
   ].forEach(([x, z, c, r]) => {
     const a = (k, dx, dy, dz, sx, sy, sz, cc, rx = 0) =>
       put(
-        k,
+        'far.' + k,
         x + dz * Math.sin(r) + dx * Math.cos(r),
         SEA + dy,
         z + dz * Math.cos(r) - dx * Math.sin(r),
@@ -907,6 +949,10 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     pole: [cyl, mat('#fff')],
     pot: [cyl, mat('#fff')],
     leaf: [foliage(MOB ? 50 : 90, 0.5, 0.78), leafM()],
+    flow: [foliage(MOB ? 50 : 90, 0.5, 0.78), leafM()],
+    ...Object.fromEntries(
+      ['house0', 'house1', 'house2', 'hroof'].map((k) => [k, [cube, mat('#fff', { roughness: 0.7 })]]),
+    ),
     tree: [foliage(MOB ? 14 : 26, 0.6, 0.92), leafM()],
     crown: [foliage(MOB ? 140 : 330, 0.27, 0.72), leafM()],
     rock: [new T.TetrahedronGeometry(1), mat('#fff', { flatShading: true })],
@@ -919,18 +965,193 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     lampg: [ball, glowM('#5dffb0')],
     lampw: [ball, mat('#fff')],
   };
-SIGNS.forEach((w, i) => {
-  const [b, f] = SC[i % 5];
-  KIT['fas' + i] = [cube, mat('#fff', { map: word(420, 84, f, b, w, Math.min(58, 360 / w.length)) })];
-  KIT['sign' + i] = [
-    cube,
-    mat('#fff', {
-      map: word(120, 360, b, f, w, Math.min(76, 300 / w.length), true),
-      emissive: '#fff',
-      emissiveIntensity: 0,
+// 招牌：24 個店名畫在同一張圖上，所有招牌合併成一次繪製
+{
+  const W = 2048,
+    H = 1600,
+    B = [512, 100], // 橫招一格
+    V = [170, 500], // 直招一格
+    at = (n, vert) =>
+      vert ? [(n % 12) * V[0], 600 + ((n / 12) | 0) * V[1], ...V] : [(n % 4) * B[0], ((n / 4) | 0) * B[1], ...B],
+    style = (n) => SC[(n * 7) % SC.length],
+    map = tex(W, H, (g) => {
+      const face = `"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`,
+        brush = `"BiauKai","DFKai-SB","Kaiti TC","STKaiti",serif`;
+      SIGNS.forEach((name, n) => {
+        const [kind, bg, fg] = style(n);
+        for (const vert of [false, true]) {
+          const [x, y, w, h] = at(n, vert);
+          g.save();
+          g.beginPath();
+          g.rect(x, y, w, h);
+          g.clip();
+          g.translate(x, y);
+          g.fillStyle = bg;
+          g.fillRect(0, 0, w, h);
+          if (kind == 'wood') {
+            for (let i = 0; i < 90; i++) {
+              g.fillStyle = R() < 0.6 ? `rgba(40,22,10,${R(0.22)})` : `rgba(255,225,180,${R(0.1)})`;
+              vert ? g.fillRect(R(w), 0, R(3, 0.6), h) : g.fillRect(0, R(h), w, R(3, 0.6));
+            }
+            for (let i = 1; i < 3; i++) {
+              g.fillStyle = 'rgba(25,14,6,.55)';
+              vert ? g.fillRect((w * i) / 3, 0, 2, h) : g.fillRect(0, (h * i) / 3, w, 2);
+            }
+          } else if (kind == 'lamp') {
+            const l = vert ? g.createLinearGradient(0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h);
+            l.addColorStop(0, 'rgba(90,60,30,.28)');
+            l.addColorStop(0.3, 'rgba(255,255,255,.25)');
+            l.addColorStop(0.7, 'rgba(255,255,255,.25)');
+            l.addColorStop(1, 'rgba(90,60,30,.3)');
+            g.fillStyle = l;
+            g.fillRect(0, 0, w, h);
+            g.fillStyle = fg;
+            vert
+              ? (g.fillRect(0, 0, w, 34), g.fillRect(0, h - 34, w, 34))
+              : (g.fillRect(0, 0, 26, h), g.fillRect(w - 26, 0, 26, h));
+          } else if (kind == 'tin') {
+            for (let i = 0; i < (vert ? w : h); i += 12) {
+              g.fillStyle = 'rgba(0,0,0,.09)';
+              vert ? g.fillRect(i, 0, 4, h) : g.fillRect(0, i, w, 4);
+              g.fillStyle = 'rgba(255,255,255,.07)';
+              vert ? g.fillRect(i + 4, 0, 3, h) : g.fillRect(0, i + 4, w, 3);
+            }
+          }
+          // 歲月痕跡：雨痕、邊角鏽斑
+          for (let i = 0; i < 26; i++) {
+            g.fillStyle = `rgba(${R() < 0.5 ? '255,250,235' : '70,45,30'},${R(0.1)})`;
+            g.fillRect(R(w), R(h), R(6, 1), R(h * 0.5));
+          }
+          if (kind == 'iron' || kind == 'tin')
+            for (let i = 0; i < 12; i++) {
+              const q = R(9, 2),
+                rx = R() < 0.5 ? R(14) : w - R(14),
+                ry = R(h),
+                l = g.createRadialGradient(rx, ry, 0, rx, ry, q);
+              l.addColorStop(0, 'rgba(120,62,30,.75)');
+              l.addColorStop(1, 'rgba(120,62,30,0)');
+              g.fillStyle = l;
+              g.fillRect(rx - q, ry - q, q * 2, q * 2);
+            }
+          if (kind == 'iron') {
+            g.strokeStyle = fg;
+            g.lineWidth = 3;
+            g.strokeRect(11, 11, w - 22, h - 22);
+          }
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          const L = name.length,
+            px = vert ? Math.min(100, (h - 80) / L / 1.04) : Math.min(72, (w - 84) / L);
+          g.font = `900 ${px}px ${kind == 'wood' ? brush : face}`;
+          const ink = (dx, dy, c) => {
+            g.fillStyle = c;
+            [...name].forEach((ch, i) =>
+              vert
+                ? g.fillText(ch, w / 2 + dx, 40 + ((h - 80) * (i + 0.5)) / L + dy)
+                : g.fillText(ch, 42 + ((w - 84) * (i + 0.5)) / L + dx, h / 2 + 3 + dy),
+            );
+          };
+          if (kind == 'wood') ink(2.5, 3, 'rgba(20,10,4,.7)');
+          if (kind == 'tin') ink(2.5, 2.5, 'rgba(0,0,0,.35)');
+          ink(0, 0, fg);
+          g.restore();
+        }
+      });
+      // 邊框與支架用的素色
+      ['#5a5f62', '#8f9698', '#4a3322', '#6d6a62'].forEach((c, i) => {
+        g.fillStyle = c;
+        g.fillRect(2044, i * 20, 4, 20);
+      });
+      g.fillStyle = '#5a5f62';
+      g.fillRect(2040, 600, 8, 1000);
     }),
-  ];
-});
+    P = [],
+    N = [],
+    U = [],
+    box = (c, d, uv) => {
+      // uv(面)：回傳 [x, y, w, h] 或 null（素色）
+      for (const [ax, sg] of [
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [1, -1],
+        [2, 1],
+        [2, -1],
+      ]) {
+        const n = [0, 0, 0];
+        n[ax] = sg;
+        // u 是面對招牌時的右手邊，v 往上
+        const u = ax == 0 ? [0, 0, -sg] : ax == 1 ? [1, 0, 0] : [sg, 0, 0],
+          v = ax == 1 ? [0, 0, -sg] : [0, 1, 0],
+          r = uv(ax);
+        for (const [a, b] of [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, -1],
+          [1, 1],
+          [-1, 1],
+        ]) {
+          for (let k = 0; k < 3; k++) P.push(c[k] + ((n[k] + a * u[k] + b * v[k]) * d[k]) / 2);
+          N.push(...n);
+          Array.isArray(r)
+            ? U.push((r[0] + ((a + 1) / 2) * r[2]) / W, 1 - (r[1] + ((1 - b) / 2) * r[3]) / H)
+            : U.push(2046 / W, 1 - (r * 20 + 10) / H);
+        }
+      }
+    };
+  for (const k in lots) {
+    const kn = k.split('|')[0];
+    if (kn != 'fas' && kn != 'sign') continue;
+    for (const [x, y, z, a, b, d, no, dx, dz] of lots[k]) {
+      const n = no % 24,
+        vert = kn == 'sign',
+        kind = style(n)[0],
+        thin = a < d ? 0 : 2,
+        D = [a, b, d],
+        t = kind == 'lamp' ? 0.2 : kind == 'wood' ? 0.09 : 0.06,
+        fr = { iron: 0, lamp: 1, wood: 2, tin: 3 }[kind],
+        f = kind == 'wood' ? 0 : 0.035;
+      D[thin] = t;
+      box([x, y, z], D, (ax) => (ax == thin ? at(n, vert) : fr));
+      if (f)
+        for (const e of [-1, 1]) {
+          const o = thin ? 0 : 2,
+            h = [f, b + f * 2, f],
+            w = [f, f, f],
+            c = [x, y, z];
+          h[thin] = w[thin] = t + 0.035;
+          w[o] = D[o] + f * 2;
+          c[o] += (e * (D[o] + f)) / 2;
+          box(c, h, () => fr);
+          box([x, y + (e * (b + f)) / 2, z], w, () => fr);
+        }
+      if (vert)
+        for (const e of [-0.36, 0.36]) {
+          // 固定在牆上的鐵架
+          const q = [0.045, 0.045, 0.045],
+            c = [x, y + e * b, z];
+          if (dx) {
+            const l = 10.2 - Math.abs(x) - a / 2 + 0.05;
+            q[0] = l;
+            c[0] += dx * (a / 2 + l / 2);
+          } else {
+            q[2] = 0.42;
+            c[2] += dz * (d / 2 + 0.2);
+          }
+          box(c, q, () => 0);
+        }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+  map.anisotropy = 8;
+  const o = new T.Mesh(g, mat('#fff', { map, roughness: 0.55 }));
+  o.receiveShadow = true;
+  scene.add(o);
+}
 {
   const M = new T.Matrix4(),
     q = new T.Quaternion(),
@@ -939,8 +1160,9 @@ SIGNS.forEach((w, i) => {
   for (const k in lots) {
     const L = lots[k],
       kn = k.split('|')[0],
-      [g, m] = KIT[kn],
-      o = new T.InstancedMesh(g, m, L.length);
+      [g, m] = KIT[kn.replace('far.', '')] || [];
+    if (!g) continue; // 招牌在下面另外合併
+    const o = new T.InstancedMesh(g, m, L.length);
     L.forEach(([x, y, z, a, b, d, cc, ry, rx, rz], i) => {
       e.set(rx, ry, rz);
       o.setMatrixAt(i, M.compose(new T.Vector3(x, y, z), q.setFromEuler(e), new T.Vector3(a, b, d)));

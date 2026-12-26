@@ -6,7 +6,7 @@ const FOLK = [
   { shirt: '#7d8f7a', pants: '#6b6258', hair: '#8a8580', straw: 1, h: 0.96, v: 1 },
   { shirt: '#5f7f8f', pants: '#44608a', hair: '#1f1b1a', apron: '#8f4433', h: 0.97, v: 1.2 },
   { shirt: '#d6b45e', pants: '#4b4a52', hair: '#5a4636', long: 1, h: 0.9, v: 1.3 },
-  { shirt: '#8d7f9c', pants: '#55586a', hair: '#c9c6c2', h: 0.95, v: 0.9 },
+  { shirt: '#8d7f9c', pants: '#55586a', hair: '#c9c6c2', bucket: '#c9bfa6', h: 0.95, v: 0.9 },
 ];
 let folkBag = [];
 const SIDE = { cones: 1, fence: 1, boxes: 1, pots: 1, chair: 1 };

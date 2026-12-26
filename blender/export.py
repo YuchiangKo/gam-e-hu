@@ -30,17 +30,22 @@ def pick(objs, active=None):
     bpy.context.view_layer.objects.active = active or objs[0]
 
 
+KEEPUV = set()
+
+
 def unwrap(objs, boost={}):
     for o in objs:
-        while o.data.uv_layers:
+        own = o.name in KEEPUV  # 已自備 UV，只調密度
+        while o.data.uv_layers and not own:
             o.data.uv_layers.remove(o.data.uv_layers[0])
-        o.data.uv_layers.new(name='UVMap')
-        pick([o])
-        bpy.ops.object.mode_set(mode='EDIT')
-        bpy.ops.mesh.select_all(action='SELECT')
-        bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0)
-        bpy.ops.uv.average_islands_scale()
-        bpy.ops.object.mode_set(mode='OBJECT')
+        if not own:
+            o.data.uv_layers.new(name='UVMap')
+            pick([o])
+            bpy.ops.object.mode_set(mode='EDIT')
+            bpy.ops.mesh.select_all(action='SELECT')
+            bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0)
+            bpy.ops.uv.average_islands_scale()
+            bpy.ops.object.mode_set(mode='OBJECT')
         # 換算成「每公尺多少 UV」，各零件密度一致，再依 boost 加權
         n = len(o.data.loops)
         uv = np.empty(n * 2, 'f')
@@ -170,12 +175,13 @@ if kind == 'trike':
     lows = list(ob.values())
     unwrap(lows, {'cargo_bed': 1.5, 'crank': 0.7})
     bake_set('trike', [(o, None) for o in lows], 2048)
-elif kind != 'boss':  # stall、obstacles、street
+elif kind != 'boss':  # stall、obstacles、street、far、plants、vehicles、people
     import importlib
     mod = importlib.import_module(kind)
     lows = mod.build()
+    KEEPUV |= getattr(mod, 'KEEPUV', set())
     unwrap(lows, mod.BOOST)
-    bake_set(kind, [(o, None) for o in lows], 2048)
+    bake_set(kind, [(o, None) for o in lows], getattr(mod, 'TEX', 2048))
     if hasattr(mod, 'assemble'):
         lows = mod.assemble({o.name: o for o in lows})
 else:

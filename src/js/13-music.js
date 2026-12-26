@@ -351,10 +351,14 @@ let AC = null,
   song = null,
   juke = null,
   mute = false,
-  quiet = false;
+  quiet = false,
+  vol = 1, // 音量 0–1，音樂和音效一起
+  master = null;
+const setGain = () => master?.gain.setTargetAtTime(vol * vol, AC.currentTime, 0.02); // 平方：聽起來比較平均
 try {
   mute = localStorage.getItem('gamsnd') == '0';
   quiet = mute;
+  vol = clamp(+(localStorage.getItem('gamvol') ?? 1), 0, 1) || 1;
 } catch {}
 const wake = () => {
     if (!AC) {
@@ -362,9 +366,12 @@ const wake = () => {
       if (!K) return;
       try {
         AC = new K();
-        snd = synth(AC, AC.destination);
-        song = band(AC, AC.destination);
-        juke = jukebox(AC, AC.destination);
+        master = AC.createGain();
+        master.gain.value = vol * vol;
+        master.connect(AC.destination);
+        snd = synth(AC, master);
+        song = band(AC, master);
+        juke = jukebox(AC, master);
       } catch {
         AC = null;
         return;
@@ -395,11 +402,46 @@ const wake = () => {
     mute = quiet = v;
     paint('#bs', v);
     keep('gamsnd', v);
-  };
+    bar.value = v ? 0 : vol * 100;
+    fillBar();
+  },
+  bar = $('#vol input'),
+  fillBar = () => bar.style.setProperty('--v', bar.value + '%');
 paint('#bs', mute);
+// 點喇叭開關拉桿；拉到底就是靜音，下次開啟會記得
+bar.value = mute ? 0 : vol * 100;
+fillBar();
+let volT = 0;
+const showVol = (v) => {
+  $('#vol').hidden = !v;
+  $('#bs').setAttribute('aria-expanded', String(v));
+  clearTimeout(volT);
+  if (v) volT = setTimeout(showVol, 4000, false);
+};
 $('#bs').onclick = () => {
-  setMute(!mute);
+  showVol($('#vol').hidden);
   document.activeElement?.blur();
+};
+bar.oninput = () => {
+  const v = bar.value / 100;
+  showVol(true);
+  fillBar();
+  if (v) {
+    vol = v;
+    setGain();
+  }
+  if (!v != mute) setMute(!v);
+};
+let lastVol = vol;
+bar.onchange = () => {
+  // 拉到底靜音時，記住原本的音量，按 M 才會回到原來的大小
+  if (+bar.value) lastVol = vol;
+  else vol = lastVol;
+  setGain();
+  try {
+    localStorage.setItem('gamvol', lastVol);
+  } catch {}
+  bar.blur(); // 放開後方向鍵還給三輪車
 };
 let hush = 0;
 const near = (n, k, v) => {

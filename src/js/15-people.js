@@ -6,15 +6,16 @@ const flex = (l, f) => {
   };
   return l;
 };
-function person(p) {
-  const g = new T.Group(),
-    W = (c) => mat(c, { roughness: 0.8 }),
+// 一個人的外皮：軀幹一組、手腳各一組。folkKit 載入後改用 Blender 做的
+let folkKit = null;
+function skin(p) {
+  if (folkKit) return folkKit(p);
+  const W = (c) => mat(c, { roughness: 0.8 }),
     sk = W(p.skin || '#d9a57c'),
     sh = p.print ? mat('#fff', { map: (p.print.repeat.set(3, 2), p.print), roughness: 0.8 }) : W(p.shirt),
     pa = W(p.pants),
     hr = W(p.hair),
     so = W('#3f3c3b'),
-    L = [],
     lt = (q, m, sx = 0.72, sz = 1.12, n = 12) => {
       const o = mesh(
         new T.LatheGeometry(
@@ -94,22 +95,58 @@ function person(p) {
     v.scale.z = 0.95;
     G.push(c, v);
   }
-  g.add(...B(...G));
+  const bare = p.shorts || p.skirt;
+  return {
+    body: B(...G),
+    shin: B(
+      cy(bare ? 0.056 : 0.066, bare ? 0.036 : 0.05, 0.39, bare ? sk : pa, 0.01),
+      mesh(new RB(0.235, 0.075, 0.095, 2, 0.035), so, 0.045, -0.405, 0),
+    ),
+    thigh: B(cy(0.088, 0.066, 0.42, p.skirt ? sk : pa, 0.01)),
+    fore: [
+      ...B(cy(0.037, 0.029, 0.235, sk, 0.01), bl(0.038, sk, 0, -0.26, 0, 0.7, 1.2, 0.95)),
+      ...(p.bag ? [mesh(new T.BoxGeometry(0.32, 0.3, 0.12), mat('#fff', { map: bagT }), 0.02, -0.46, 0)] : []),
+    ],
+    upper: B(
+      bl(0.062, sh, 0, -0.005, 0),
+      cy(0.054, 0.046, p.short === 0 ? 0.27 : 0.17, sh, 0.01),
+      cy(0.041, 0.038, 0.28, sk, 0.0),
+    ),
+  };
+}
+// 把外皮掛到關節上；換皮時只拿掉舊的外皮，手上拿的東西留著
+const everyone = new Set();
+function dress(g) {
+  const s = skin(g.look),
+    J = g.joints;
+  for (const o of g.worn || []) o.removeFromParent();
+  g.worn = [];
+  const on = (to, ms) =>
+    ms.forEach((m) => {
+      const o = m.parent ? m.clone() : m;
+      o.castShadow = o.receiveShadow = true;
+      to.add(o);
+      g.worn.push(o);
+    });
+  on(g, s.body);
+  J.forEach(([l, kn, a, fo], i) => {
+    on(l, s.thigh);
+    on(kn, s.shin);
+    on(a, s.upper);
+    on(fo, i ? s.fore : s.fore.slice(0, 1)); // 袋子只提在一邊
+  });
+}
+function person(p) {
+  const g = new T.Group();
+  g.look = p;
+  g.limbs = [];
+  g.joints = [];
   for (const e of [-1, 1]) {
-    const kn = grp(
-      ...B(
-        cy(
-          p.shorts || p.skirt ? 0.056 : 0.066,
-          p.shorts || p.skirt ? 0.036 : 0.05,
-          0.39,
-          p.shorts || p.skirt ? sk : pa,
-          0.01,
-        ),
-        mesh(new RB(0.235, 0.075, 0.095, 2, 0.035), so, 0.045, -0.405, 0),
-      ),
-    );
+    const kn = new T.Group(),
+      l = grp(kn),
+      fo = new T.Group(),
+      a = grp(fo);
     kn.position.y = -0.4;
-    const l = grp(...B(cy(0.088, 0.066, 0.42, p.skirt ? sk : pa, 0.01)), kn);
     l.position.set(0, 0.85, e * 0.085);
     let pz = 0,
       f = 0.1;
@@ -120,16 +157,7 @@ function person(p) {
       f += ((d > 0.004 ? Math.min(0.95, 0.25 + d * 14) : 0.1) - f) * 0.3;
       kn.rotation.z = z > 1.05 ? -z * 1.02 : -f - Math.max(0, z - 0.5) * 0.5;
     });
-    const fo = grp(...B(cy(0.037, 0.029, 0.235, sk, 0.01), bl(0.038, sk, 0, -0.26, 0, 0.7, 1.2, 0.95)));
     fo.position.y = -0.265;
-    const a = grp(
-      ...B(
-        bl(0.062, sh, 0, -0.005, 0),
-        cy(0.054, 0.046, p.short === 0 ? 0.27 : 0.17, sh, 0.01),
-        cy(0.041, 0.038, 0.28, sk, 0.0),
-      ),
-      fo,
-    );
     a.position.set(0, 1.335, e * 0.2);
     a.fore = fo;
     flex(a, (q) => {
@@ -137,13 +165,16 @@ function person(p) {
       fo.rotation.z = z > 1.7 ? 0.25 : 0.3 + Math.max(0, z) * 0.42;
     });
     g.add(l, a);
-    L.push(l, a);
-    if (p.bag && e > 0) fo.add(mesh(new T.BoxGeometry(0.32, 0.3, 0.12), mat('#fff', { map: bagT }), 0.02, -0.46, 0));
+    g.limbs.push(l, a);
+    g.joints.push([l, kn, a, fo]);
   }
-  g.limbs = L;
+  dress(g);
+  if (!folkKit) everyone.add(g);
   g.scale.setScalar(p.h);
   return g;
 }
+// 有 Blender 模型時，把腳踏車、手推車的外觀換掉（輪子、騎士照舊）
+let rideKit = null;
 const walk = {
   granny() {
     return [person({ shirt: '#b98a9c', pants: '#5d5f72', hair: '#c9c6c2', bag: 1, h: 0.93 }), 0.62, 0.95];
@@ -179,6 +210,7 @@ const walk = {
       );
     p.limbs[1].rotation.z = p.limbs[3].rotation.z = 0.9;
     g.limbs = [p.limbs[0], p.limbs[2]];
+    rideKit?.dolly(g);
     return [g, 0.85, 1.15];
   },
   bike(yc = '#f0b92c', sh = '#6f93b0', cp) {
@@ -213,6 +245,8 @@ const walk = {
       mesh(new T.BoxGeometry(0.5, 0.05, 0.12), y, -0.55, 0.68, 0),
     );
     g.limbs = [r.limbs[0], r.limbs[2]];
+    g.paint = yc;
+    rideKit?.bike(g);
     return [g, 0.95, 5.6];
   },
 };

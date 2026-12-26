@@ -149,6 +149,8 @@ addEventListener('blur', () => {
   steer();
 });
 addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#ctl')) return;
+  if (!$('#vol').hidden) showVol(false);
   if (e.target.closest('button')) return;
   if (S.mode == 'run' && S.s >= ASK) return drift();
   held.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1);

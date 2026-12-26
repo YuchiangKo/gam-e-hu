@@ -58,65 +58,88 @@ c=mix(c,vec3(.5,.74,.9),smoothstep(260.,1100.,L)*.5);gl_FragColor=vec4(c,1.);
 );
 sea.position.set(0, SEA, -880);
 scene.add(sea);
-// 遠山與海島：一層比一層淡
+// 遠山與海島：一層比一層淡，山腳有海面的水氣
 function ridge(z, x0, x1, h, color, peak, sharp) {
   const p = [],
     id = [],
-    N = 90;
+    cs = [],
+    N = 260,
+    M = 5,
+    hi = new T.Color(color),
+    lo = hi.clone().lerp(new T.Color('#dfe6e6'), 0.5),
+    dk = hi.clone().multiplyScalar(0.93),
+    c = new T.Color(),
+    ns = (t) => {
+      // 稜線起伏：大小不同的山頭疊起來
+      let v = 0;
+      for (let k = 0, a = 1, f = 7; k < 5; k++, a *= 0.52, f *= 2.13)
+        v += a * (1 - Math.abs(Math.sin(t * f + z * (k + 1) * 0.7)) * 1.6);
+      return v;
+    };
   for (let i = 0; i <= N; i++) {
     const t = i / N,
-      x = x0 + (x1 - x0) * t;
-    let y =
-      Math.sin(Math.PI * t) ** 0.7 * h * (0.55 + 0.45 * Math.exp(-(((t - peak) * sharp) ** 2))) +
-      (Math.sin(t * 23 + z) + Math.sin(t * 51 + z) * 0.5) * h * 0.05 * Math.sin(Math.PI * t);
-    p.push(x, SEA - 3, z, x, SEA + Math.max(0, y), z);
-    if (i < N) {
-      const a = i * 2;
-      id.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      e = Math.sin(Math.PI * t),
+      y =
+        e ** 0.7 * h * (0.55 + 0.45 * Math.exp(-(((t - peak) * sharp) ** 2))) +
+        (Math.sin(t * 23 + z) + Math.sin(t * 51 + z) * 0.5) * h * 0.05 * e +
+        ns(t) * h * 0.035 * Math.min(1, e * 4);
+    for (let j = 0; j <= M; j++) {
+      const v = j / M;
+      p.push(x0 + (x1 - x0) * t, SEA - 3 + (Math.max(0, y) + 3) * v, z);
+      c.copy(lo).lerp(hi, Math.min(1, v * 1.5));
+      c.lerp(dk, clamp(ns(t * 1.7 + v * 0.13) * 0.5 + 0.1, 0, 1) * v);
+      cs.push(c.r, c.g, c.b);
+      if (i < N && j < M) {
+        const a = i * (M + 1) + j;
+        id.push(a, a + M + 1, a + 1, a + 1, a + M + 1, a + M + 2);
+      }
     }
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(cs, 3));
   g.setIndex(id);
-  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ color, fog: false, side: T.DoubleSide })));
+  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide })));
 }
 ridge(-1010, -760, -90, 120, '#bccfd9', 0.35, 3);
 ridge(-960, 60, 800, 150, '#a9c1cd', 0.6, 3);
 ridge(-820, 190, 760, 96, '#93b0b8', 0.4, 4);
 ridge(-760, -720, -210, 84, '#86a6a8', 0.45, 4);
-const hill = (cx, cz, w, d, h, f, cols) => {
-  const n = 46,
-    m = 30,
-    g = new T.PlaneGeometry(w, d, n, m).rotateX(-Math.PI / 2),
-    p = g.attributes.position,
-    c = [],
-    a = new T.Color(cols[0]),
-    b = new T.Color(cols[1]),
-    k = new T.Color(cols[2]),
-    t = new T.Color();
-  for (let i = 0; i < p.count; i++) {
-    const u = (p.getX(i) / w) * 2,
-      v = (p.getZ(i) / d) * 2,
-      y = Math.max(0, f(u, v)) * h;
-    p.setY(i, y - 3);
-  }
-  g.computeVertexNormals();
-  const N = g.attributes.normal;
-  for (let i = 0; i < p.count; i++) {
-    const y = (p.getY(i) + 3) / h,
-      s = N.getY(i),
-      x = p.getX(i),
-      z = p.getZ(i),
-      q = 0.5 + 0.5 * Math.sin(x * 0.31 + z * 0.17) * Math.sin(z * 0.27 - x * 0.11);
-    t.copy(a).lerp(b, q);
-    if (y < 0.1 || s < 0.42) t.lerp(k, y < 0.1 ? 0.85 : 0.55);
-    c.push(t.r, t.g, t.b);
-  }
-  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-  const o = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
-  o.position.set(cx, SEA, cz);
-  scene.add(o);
-};
+const hills = [], // 28 會換成 Blender 做的山
+  hill = (cx, cz, w, d, h, f, cols) => {
+    const n = 46,
+      m = 30,
+      g = new T.PlaneGeometry(w, d, n, m).rotateX(-Math.PI / 2),
+      p = g.attributes.position,
+      c = [],
+      a = new T.Color(cols[0]),
+      b = new T.Color(cols[1]),
+      k = new T.Color(cols[2]),
+      t = new T.Color();
+    for (let i = 0; i < p.count; i++) {
+      const u = (p.getX(i) / w) * 2,
+        v = (p.getZ(i) / d) * 2,
+        y = Math.max(0, f(u, v)) * h;
+      p.setY(i, y - 3);
+    }
+    g.computeVertexNormals();
+    const N = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) {
+      const y = (p.getY(i) + 3) / h,
+        s = N.getY(i),
+        x = p.getX(i),
+        z = p.getZ(i),
+        q = 0.5 + 0.5 * Math.sin(x * 0.31 + z * 0.17) * Math.sin(z * 0.27 - x * 0.11);
+      t.copy(a).lerp(b, q);
+      if (y < 0.1 || s < 0.42) t.lerp(k, y < 0.1 ? 0.85 : 0.55);
+      c.push(t.r, t.g, t.b);
+    }
+    g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    const o = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+    o.position.set(cx, SEA, cz);
+    scene.add(o);
+    hills.push(o);
+  };
 const bump = (u, v, a, b, s) => Math.exp(-((u - a) ** 2 + (v - b) ** 2) * s);
 hill(
   24,

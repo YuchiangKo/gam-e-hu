@@ -98,7 +98,21 @@ upgrade('障礙物', async () => {
 });
 upgrade('街景', async () => {
   const p = await parts('street');
-  for (const k of ['ac', 'grille', 'frame', 'balc', 'awn', 'tank', 'pot', 'shut', 'util', 'xfmr', 'meter', 'scoot', 'scoot_rest'])
+  for (const k of [
+    'ac',
+    'grille',
+    'frame',
+    'balc',
+    'awn',
+    'tank',
+    'pot',
+    'shut',
+    'util',
+    'xfmr',
+    'meter',
+    'scoot',
+    'scoot_rest',
+  ])
     if (!p[k]) throw k;
   const swap = (k, g) => {
     for (const o of lotMesh[k] || []) {
@@ -107,7 +121,8 @@ upgrade('街景', async () => {
       o.computeBoundingSphere();
     }
   };
-  for (const k of ['ac', 'grille', 'frame', 'balc', 'awn', 'tank', 'pot', 'shut', 'util', 'xfmr', 'meter']) swap(k, p[k]);
+  for (const k of ['ac', 'grille', 'frame', 'balc', 'awn', 'tank', 'pot', 'shut', 'util', 'xfmr', 'meter'])
+    swap(k, p[k]);
   for (const o of lotMesh.shut) o.castShadow = false;
   swap('mbody', p.scoot);
   // 速克達的輪子、椅墊、把手併成一件，跟著車身擺放

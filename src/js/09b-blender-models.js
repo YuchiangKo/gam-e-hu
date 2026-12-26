@@ -13,7 +13,7 @@ const shaded = (o) => {
         ([{ GLTFLoader }, { DRACOLoader }]) =>
           new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(cdn + 'libs/draco/gltf/')),
       );
-    return async (name, side = T.FrontSide) => {
+    const load = async (name, side) => {
       const out = {};
       (await (await ready).loadAsync(`models/${name}.glb`)).scene.traverse((o) => {
         if (!o.isMesh) return;
@@ -28,6 +28,8 @@ const shaded = (o) => {
       });
       return out;
     };
+    const seen = {}; // 同一個檔只讀一次
+    return (name, side = T.FrontSide) => (seen[name] ??= load(name, side));
   })(),
   // 載入失敗就維持程式做的樣子
   upgrade = (what, fn) => fn().catch((e) => console.warn(`Blender 模型沒載入，${what}維持原樣`, e));
@@ -44,7 +46,8 @@ upgrade('三輪車', async () => {
     hat = part.boss_hat,
     pedals = use('crank'),
     red = new T.MeshBasicMaterial({ color: '#ff4a30' });
-  for (const x of [-0.36, 0.36]) body.push(mesh(new RB(0.127, 0.082, 0.034, 2, 0.012), red, x, BY - 0.115, BD / 2 + 0.028));
+  for (const x of [-0.36, 0.36])
+    body.push(mesh(new RB(0.127, 0.082, 0.034, 2, 0.012), red, x, BY - 0.115, BD / 2 + 0.028));
   leg[1].scale.x = -1;
   for (const o of truckFixed) o.removeFromParent();
   truck.add(...body, pedals);
