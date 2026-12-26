@@ -12,5 +12,6 @@
 
 - `index.html`：遊戲本體，由 `src/` 組合出來，不要直接改
 - `src/js/`：程式，依檔名編號順序組合
+- `blender/`、`models/`：Blender 模型的產生程式，和遊戲載入的成品
 - `src/style.css`、`src/page.html`：介面樣式與文字
 - `build.mjs`：改完 `src/` 後執行 `node build.mjs`，重新產生 `index.html`

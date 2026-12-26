@@ -444,6 +444,7 @@ function sync(f = 0.18) {
       ),
     );
     boss.position.y = 1.02 + fly * 0.16;
+    if (crank && S.mode == 'run') crank.rotation.x = Math.PI / 2 - c;
   }
   if (S.fin < 2)
     for (const o of items)

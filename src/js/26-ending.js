@@ -48,10 +48,14 @@ function finale() {
       k++;
     }
     scene.add(boss);
-    boss.position.set(STALL.x + 0.2, y + 0.78, -STALL.s - 1.05);
+    boss.position.set(STALL.x + (crank ? -0.22 : 0.2), y + 0.78, -STALL.s - 1.05);
     boss.rotation.set(0, Math.PI, 0);
-    bossHat.rotation.x = -0.62;
-    bossHat.position.set(0, 0.95, -0.12);
+    // 有臉的模型：斗笠往後掀，露出笑臉；舊模型沒有五官，維持壓低
+    bossHat.rotation.x = crank ? 0.3 : -0.62;
+    if (crank) {
+      bossHat.position.set(0, 1.035, 0.02);
+      bossFace.emissiveIntensity = 0.32;
+    } else bossHat.position.set(0, 0.95, -0.12);
     S.cut = 1;
     for (let q = 0; q < Math.min(12, S.n); q++)
       if (snd && AC && !mute) sfx('tick', q, AC.currentTime + 0.25 + q * 0.085);

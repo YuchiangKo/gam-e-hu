@@ -21,6 +21,8 @@
 - 路沿著 -z 方向，`S.s` 是前進距離、`S.x` 是左右；`height(s)` 是路面高度。路線和尺寸在 `02-route.js`。
 - 貨物外觀與價格在 `08-goods.js`；每局的障礙與車流安排在 `19-level-layout.js`；能通過的路線在 `23-clear-path.js`。
 - `21`～`25` 互相影響，改完要多跑幾局，確認不會卡住、車子不會互穿。
+- 三輪車、老闆、攤位、障礙物、街景的外觀是 Blender 做的 `models/`，由 `09b`、`28` 載入後換上；載入失敗會退回程式做的樣子，兩邊尺寸要一致。
+- 改模型：改 `blender/*.py`，照 `blender/export.py` 開頭的指令重新產生。`.blend` 和預覽圖會帶電腦路徑，不要上傳。
 - 街景大量使用 InstancedMesh 和零件合併，目標約 60fps。
 - 測試：先設 `window.__hold = true` 停住畫面迴圈，再用 `window.__game` 的 `reset()`、`start()`、`advance(dt)`、`draw()` 逐步跑。
 - 排版用 prettier（設定在 `.prettierrc`）。

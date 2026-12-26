@@ -1,6 +1,7 @@
 /* ---------- 海邊的空攤子 ---------- */
 const STALL = { x: 5.6, s: 217 },
   gy = (x, s) => height(s) + side(x);
+let stallG; // 標了 keep 的（字牌、燈泡）會留下，其餘載入後換成 models/stall.glb
 {
   const g = new T.Group(),
     steel = mat('#c4c8ca', { roughness: 0.28, metalness: 0.75 }),
@@ -82,6 +83,11 @@ const STALL = { x: 5.6, s: 217 },
       o.position.set(x, y, z);
       o.rotation.set(rx, ry, rz);
       D.push(o);
+      return o;
+    },
+    K = [],
+    keep = (o) => {
+      K.push(o);
       return o;
     },
     wd = mat('#b48a58', { roughness: 0.85 }),
@@ -205,8 +211,8 @@ const STALL = { x: 5.6, s: 217 },
     ['古早味', '現切現賣', 1.0, 0.3, 0.715, -0.12],
   ].forEach(([a, b, x, y, z, q], i) => {
     if (i == 2) b = '懷舊童玩';
-    ad(tag(a, b), x, y, z, -0.12, 0, q);
-    ad(new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.34, 6), wd2), x, y - 0.13, z - 0.012, 0, 0, q);
+    keep(ad(tag(a, b), x, y, z, -0.12, 0, q));
+    keep(ad(new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.34, 6), wd2), x, y - 0.13, z - 0.012, 0, 0, q));
   });
   // 電子秤、保麗龍箱上的雜物
   {
@@ -221,7 +227,7 @@ const STALL = { x: 5.6, s: 217 },
     });
     ad(new T.Mesh(new RB(0.34, 0.1, 0.3, 3, 0.03), mat('#e9e6dc', { roughness: 0.4 })), 1.62, 0.54, -0.42);
     ad(new T.Mesh(new RB(0.36, 0.018, 0.3, 2, 0.008), steel), 1.62, 0.612, -0.42);
-    ad(new T.Mesh(new T.PlaneGeometry(0.2, 0.05), new T.MeshBasicMaterial({ map: lcd })), 1.62, 0.545, -0.268);
+    keep(ad(new T.Mesh(new T.PlaneGeometry(0.2, 0.05), new T.MeshBasicMaterial({ map: lcd })), 1.62, 0.545, -0.266));
     ad(new T.Mesh(new T.TorusGeometry(0.12, 0.012, 6, 24).rotateX(Math.PI / 2), steel), 1.62, 0.63, -0.42);
   }
   // 紅白塑膠袋掛一串
@@ -333,11 +339,11 @@ const STALL = { x: 5.6, s: 217 },
         x = -1.35 + q * 3.1;
       P.push(new T.Vector3(x, 1.86 - Math.abs(Math.sin(q * Math.PI * 3)) * 0.13, -0.05));
     }
-    ad(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 60, 0.007, 5), dk));
+    keep(ad(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 60, 0.007, 5), dk)));
     for (const q of [1 / 6, 0.5, 5 / 6]) {
       const x = -1.35 + q * 3.1;
-      ad(new T.Mesh(new T.CylinderGeometry(0.022, 0.026, 0.06, 10), dk), x, 1.7, -0.05);
-      g.add(mesh(new T.SphereGeometry(0.052, 14, 10), new T.MeshBasicMaterial({ color: '#ffe9b0' }), x, 1.63, -0.05));
+      keep(ad(new T.Mesh(new T.CylinderGeometry(0.022, 0.026, 0.06, 10), dk), x, 1.7, -0.05));
+      keep(ad(new T.Mesh(new T.SphereGeometry(0.052, 14, 10), new T.MeshBasicMaterial({ color: '#ffe9b0' })), x, 1.63, -0.05));
     }
     for (const x of [-1.35, 1.75]) ad(tube(wd2, 0.02, [x, 0, -0.05], [x, 1.9, -0.05]));
   }
@@ -372,9 +378,14 @@ const STALL = { x: 5.6, s: 217 },
     ad(new T.Mesh(fg, mat('#fff', { map: t, side: T.DoubleSide, roughness: 0.72 })), 0.1, 0, -0.05);
   }
   g.updateMatrixWorld(true);
-  const dg = new T.Group();
-  dg.add(...D);
-  g.add(...bake(dg, 1, 1).children);
+  const merge = (a) => {
+    const d = new T.Group();
+    d.add(...a);
+    return bake(d, 1, 1).children;
+  };
+  g.add(...merge(D.filter((o) => !K.includes(o))));
+  stallG = { g, old: [...g.children] };
+  g.add(...merge(K));
   g.position.set(STALL.x, gy(STALL.x, STALL.s), -STALL.s);
   shade(g);
   scene.add(g);

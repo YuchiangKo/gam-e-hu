@@ -1,5 +1,5 @@
 /* ---------- 三輪車與老闆的細節 ---------- */
-let bossHat;
+let bossHat, truckFixed;
 {
   const iron = mat('#35564b', { roughness: 0.34, metalness: 0.3 }),
     st = mat('#c9ced2', { roughness: 0.24, metalness: 0.8 }),
@@ -99,6 +99,7 @@ let bossHat;
     keep = new Set([boss, ...tyres]),
     fix = truck.children.filter((o) => !keep.has(o) && !o.material?.transparent);
   const all = bake(grp(...fix, add), 1, 1).children;
+  truckFixed = [...all];
   truck.add(...all);
   for (const t of tyres) {
     const L = t.children.slice(0, 2),

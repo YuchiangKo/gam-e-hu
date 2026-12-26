@@ -5,6 +5,7 @@
 <title>柑會赴？</title>
 <meta name="claude:search" content="A bright, silly 3D browser game set in a sunny Taiwanese hill town. The player steers an old cargo tricycle full of corner-shop goods down a steep street, slides left and right to catch what floats up at each jump, then times a drift on the beach. What is left is set out on a seaside stall with a score. Downhill driving, catching, physics comedy.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;900&display=swap">
+<link rel="preload" as="fetch" crossorigin href="models/trike.glb"><link rel="preload" as="fetch" crossorigin href="models/boss.glb">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root {
@@ -1171,8 +1172,9 @@ const sandT = tex(
 /* ---------- 街景：所有重複零件都合併成一次繪製 ---------- */
 const walls = [],
   scoots = [],
-  TINY = /^(grille|leaf|ac|hub|mseat|mbody|wheel|pot|lampw)$/,
+  TINY = /^(grille|leaf|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
   tiny = [],
+  lotMesh = {}, // 各種零件的 InstancedMesh，28 會換成 Blender 模型
   lots = {},
   put = (k, x, ...a) => {
     const q = Math.abs(x);
@@ -1232,6 +1234,7 @@ for (const sd of [-1, 1]) {
       H = F * 3 + 0.3,
       col = PAL[(Q() * 9) | 0],
       fx = sd * 7,
+      out = sd > 0 ? Math.PI : 0, // 讓零件正面朝馬路
       z = -mid,
       g0 = height(s),
       y1 = Math.max(y + 3.2, g0 + 2.7);
@@ -1242,8 +1245,9 @@ for (const sd of [-1, 1]) {
     put('trim', fx, y1 + H, z, 0.3, 0.3, w, '#e3ddd1');
     for (const e of [-1, 1])
       put('body', sd * 7.25, (y + y1) / 2 - 1, z + e * (w / 2 - 0.3), 0.48, y1 - y + 2, 0.48, '#d8d2c6');
+    if (i % 3) put('meter', sd * 6.95, y1 - 1.35, z + w / 2 - 0.3, 1, 1, 1, '#fff', out);
     Q() < 0.6
-      ? put('shop', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, Q() < 0.5 ? '#fff' : '#cbb896')
+      ? put(i % 2 ? 'shop' : 'shopb', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, Q() < 0.5 ? '#fff' : '#cbb896')
       : put('shut', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, '#a9a59e');
     for (let f = 0; f < F; f++) {
       const wy = y1 + f * 3 + 1.75,
@@ -1251,17 +1255,17 @@ for (const sd of [-1, 1]) {
       for (let k = 0; k < n; k++) {
         const wz = z + (n > 1 ? (k - 0.5) * w * 0.46 : 0),
           ww = n > 1 ? 1.5 : 2.6;
-        put('trim', fx - sd * 0.03, wy, wz, 0.16, 1.6, ww + 0.22, '#2f5b4c');
+        put('frame', fx - sd * 0.03, wy, wz, 0.16, 1.6, ww + 0.22, '#2f5b4c', out);
         put(Q() < 0.36 ? 'glow' : 'glass', fx - sd * 0.08, wy, wz, 0.14, 1.4, ww);
         const r = Q();
-        if (r < 0.4) put('grille', fx - sd * 0.42, wy - 0.05, wz, 0.62, 1.55, ww + 0.16);
+        if (r < 0.4) put('grille', fx - sd * 0.42, wy - 0.05, wz, 0.62, 1.55, ww + 0.16, '#fff', out);
         else if (r < 0.6) {
-          put('ac', fx - sd * 0.32, wy - 1.02, wz, 0.5, 0.5, 0.8, '#d8d5cd');
+          put('ac', fx - sd * 0.32, wy - 1.02, wz, 0.5, 0.5, 0.8, '#d8d5cd', out);
         } else if (r < 0.8)
           put('awn', fx - sd * 0.5, wy + 0.95, wz, 1, 0.06, ww + 0.4, TIN[(Q() * 4) | 0], 0, 0, sd * 0.4);
       }
       if (Q() < 0.28) {
-        put('trim', fx - sd * 0.5, y1 + f * 3 + 0.35, z, 1, 0.7, w - 0.5, '#cdc6b9');
+        put('balc', fx - sd * 0.5, y1 + f * 3 + 0.35, z, 1, 0.7, w - 0.5, '#cdc6b9', out);
         for (let k = 0; k < 4; k++)
           put(
             'leaf',
@@ -1359,9 +1363,9 @@ for (const sd of [-1, 1]) {
       y = height(s),
       t = [x, y + 8.4, -s];
     walls.push({ x, s, r: 0.12, l: 0.12, t: 'pole' });
-    put0('pole', x, y + 4.4, -s, 0.2, 8.8, 0.2, '#8d8781');
+    put0('util', x, y + 4.4, -s, 0.2, 8.8, 0.2, '#fff', sd > 0 ? Math.PI : 0);
     put0('trim', x, y + 8, -s, 1.6, 0.12, 0.12, '#8d817c');
-    if (sd > 0) put0('soft', x + 0.35, y + 6.9, -s, 0.5, 0.8, 0.5, '#9fa5a6');
+    if (sd > 0) put0('xfmr', x + 0.35, y + 6.9, -s, 0.5, 0.8, 0.5);
     if (prev)
       for (const o of [-0.7, 0, 0.7])
         for (let k = 0; k < 8; k++)
@@ -1482,14 +1486,14 @@ for (const [a, b] of JUNC) {
         put('body', cx, y + H / 2 - 1, z, w - 0.1, H + 2, 8, col);
         put('trim', cx, y + 3.1, fz, w, 0.25, 0.3, '#e3ddd1');
         put('trim', cx, y + H, fz, w, 0.25, 0.3, '#e3ddd1');
-        put(Q() < 0.6 ? 'shop' : 'shut', cx, y + 1.45, fz + e * 0.06, w - 1.2, 2.6, 0.1, '#fff');
+        put(Q() < 0.6 ? (i % 2 ? 'shop' : 'shopb') : 'shut', cx, y + 1.45, fz + e * 0.06, 0.1, 2.6, w - 1.2, '#fff', Math.PI / 2);
         for (let f = 0; f < F; f++)
           for (const q of [-0.24, 0.24]) {
             const wy = y + 4.9 + f * 3;
             put('trim', cx + q * w, wy, fz + e * 0.03, 1.6, 1.6, 0.14, '#2f5b4c');
             put(Q() < 0.35 ? 'glow' : 'glass', cx + q * w, wy, fz + e * 0.07, 1.36, 1.36, 0.14);
           }
-        if (Q() < 0.6) put('awn', cx, y + 3, fz + e * 0.7, w - 0.6, 0.07, 1.5, TIN[(Q() * 4) | 0], 0, e * 0.28);
+        if (Q() < 0.6) put('awn', cx, y + 3, fz + e * 0.7, 1.5, 0.07, w - 0.6, TIN[(Q() * 4) | 0], Math.PI / 2, 0, e * 0.28);
         if (Q() < 0.45) put('sign' + ((Q() * 12) | 0), cx - w * 0.4, y + 5.6, fz + e * 0.55, 0.14, 2.2, 0.8);
         x += w;
       }
@@ -2057,6 +2061,12 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     body: [cube, wallM],
     trim: [cube, mat('#fff', { roughness: 0.7 })],
     shop: [cube, mat('#b9ad9c', { map: shopT, emissive: '#fff', emissiveMap: shopT, emissiveIntensity: 0.16 })],
+    shopb: [cube, mat('#b9ad9c', { map: shopT, emissive: '#fff', emissiveMap: shopT, emissiveIntensity: 0.16 })],
+    frame: [cube, mat('#fff', { roughness: 0.7 })],
+    balc: [cube, mat('#fff', { roughness: 0.7 })],
+    meter: [new T.BoxGeometry(0.06, 0.5, 0.26), mat('#a4aaab')],
+    util: [cyl, mat('#8d8781')],
+    xfmr: [cyl, mat('#9fa5a6')],
     shut: [cube, mat('#fff', { map: shutter })],
     glass: [cube, new T.MeshStandardMaterial({ color: '#5d6f7c', roughness: 0.28, metalness: 0.15 })],
     glow: [cube, mat('#d9cba8')],
@@ -2112,6 +2122,7 @@ SIGNS.forEach((w, i) => {
       !(MOB && /grille|trim|leaf|tree|ac$/.test(kn));
     o.receiveShadow = !/lamp|glow/.test(kn);
     o.computeBoundingSphere();
+    (lotMesh[kn] ??= []).push(o);
     if (TINY.test(kn)) tiny.push([+k.split('|')[1] * 36, o]);
     scene.add(o);
   }
@@ -4024,7 +4035,7 @@ for (const id in KINDS) {
 
 // ===== src/js/09-tricycle-details.js =====
 /* ---------- 三輪車與老闆的細節 ---------- */
-let bossHat;
+let bossHat, truckFixed;
 {
   const iron = mat('#35564b', { roughness: 0.34, metalness: 0.3 }),
     st = mat('#c9ced2', { roughness: 0.24, metalness: 0.8 }),
@@ -4124,6 +4135,7 @@ let bossHat;
     keep = new Set([boss, ...tyres]),
     fix = truck.children.filter((o) => !keep.has(o) && !o.material?.transparent);
   const all = bake(grp(...fix, add), 1, 1).children;
+  truckFixed = [...all];
   truck.add(...all);
   for (const t of tyres) {
     const L = t.children.slice(0, 2),
@@ -4286,10 +4298,76 @@ let bossHat;
   shade(truck);
 }
 
+// ===== src/js/09b-blender-models.js =====
+/* ---------- Blender 做的模型：載入後換掉程式做的樣子，載入失敗就維持原樣 ---------- */
+// 原始檔與產生方式在 blender/。零件原點就是遊戲的轉軸，所以動作都沿用原本的群組。
+let crank = null,
+  bossFace = null; // 結尾在傘下時幫臉補一點光
+const shaded = (o) => {
+    o.castShadow = o.receiveShadow = true;
+    return o;
+  },
+  // 讀 models/ 裡的模型，回傳 { 零件名: Mesh }
+  parts = (() => {
+    const cdn = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/',
+      ready = Promise.all([import(cdn + 'loaders/GLTFLoader.js'), import(cdn + 'loaders/DRACOLoader.js')]).then(
+        ([{ GLTFLoader }, { DRACOLoader }]) =>
+          new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(cdn + 'libs/draco/gltf/')),
+      );
+    return async (name, side = T.FrontSide) => {
+      const out = {};
+      (await (await ready).loadAsync(`models/${name}.glb`)).scene.traverse((o) => {
+        if (!o.isMesh) return;
+        out[o.name] = o;
+        const m = o.material;
+        m.side = side;
+        for (const k of ['map', 'normalMap', 'roughnessMap'])
+          if (m[k]) {
+            m[k].anisotropy = 8;
+            ren.initTexture(m[k]);
+          }
+      });
+      return out;
+    };
+  })(),
+  // 載入失敗就維持程式做的樣子
+  upgrade = (what, fn) => fn().catch((e) => console.warn(`Blender 模型沒載入，${what}維持原樣`, e));
+upgrade('三輪車', async () => {
+  const part = Object.assign({}, ...(await Promise.all([parts('trike'), parts('boss')])));
+  const use = (n) => shaded(mesh(part[n].geometry, part[n].material));
+  part.frame.material.color.set('#d9d2c8'); // 遊戲陽光較強，木頭和綠漆壓暗一點
+  // 先全部備妥再一次換上，少一個零件就會跳到 catch，不會換一半
+  const body = [use('cargo_bed'), use('frame')],
+    wheels = tyres.map(() => use('wheel')),
+    leg = legs.map(() => use('boss_leg')),
+    owner = [use('boss_body'), use('boss_head')],
+    face = (owner[1].material = owner[1].material.clone()),
+    hat = part.boss_hat,
+    pedals = use('crank'),
+    red = new T.MeshBasicMaterial({ color: '#ff4a30' });
+  for (const x of [-0.36, 0.36]) body.push(mesh(new RB(0.127, 0.082, 0.034, 2, 0.012), red, x, BY - 0.115, BD / 2 + 0.028));
+  leg[1].scale.x = -1;
+  for (const o of truckFixed) o.removeFromParent();
+  truck.add(...body, pedals);
+  pedals.position.set(0, 0.46, SZ - 0.2);
+  crank = pedals;
+  face.emissive.set('#fff');
+  face.emissiveMap = face.map;
+  face.emissiveIntensity = 0;
+  bossFace = face;
+  tyres.forEach((t, i) => t.clear().add(wheels[i]));
+  legs.forEach((l, i) => l.clear().add(leg[i]));
+  for (const o of [...boss.children]) if (o != bossHat && !legs.includes(o)) o.removeFromParent();
+  boss.add(...owner);
+  bossHat.geometry = hat.geometry;
+  bossHat.material = hat.material;
+});
+
 // ===== src/js/10-stall.js =====
 /* ---------- 海邊的空攤子 ---------- */
 const STALL = { x: 5.6, s: 217 },
   gy = (x, s) => height(s) + side(x);
+let stallG; // 標了 keep 的（字牌、燈泡）會留下，其餘載入後換成 models/stall.glb
 {
   const g = new T.Group(),
     steel = mat('#c4c8ca', { roughness: 0.28, metalness: 0.75 }),
@@ -4371,6 +4449,11 @@ const STALL = { x: 5.6, s: 217 },
       o.position.set(x, y, z);
       o.rotation.set(rx, ry, rz);
       D.push(o);
+      return o;
+    },
+    K = [],
+    keep = (o) => {
+      K.push(o);
       return o;
     },
     wd = mat('#b48a58', { roughness: 0.85 }),
@@ -4494,8 +4577,8 @@ const STALL = { x: 5.6, s: 217 },
     ['古早味', '現切現賣', 1.0, 0.3, 0.715, -0.12],
   ].forEach(([a, b, x, y, z, q], i) => {
     if (i == 2) b = '懷舊童玩';
-    ad(tag(a, b), x, y, z, -0.12, 0, q);
-    ad(new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.34, 6), wd2), x, y - 0.13, z - 0.012, 0, 0, q);
+    keep(ad(tag(a, b), x, y, z, -0.12, 0, q));
+    keep(ad(new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.34, 6), wd2), x, y - 0.13, z - 0.012, 0, 0, q));
   });
   // 電子秤、保麗龍箱上的雜物
   {
@@ -4510,7 +4593,7 @@ const STALL = { x: 5.6, s: 217 },
     });
     ad(new T.Mesh(new RB(0.34, 0.1, 0.3, 3, 0.03), mat('#e9e6dc', { roughness: 0.4 })), 1.62, 0.54, -0.42);
     ad(new T.Mesh(new RB(0.36, 0.018, 0.3, 2, 0.008), steel), 1.62, 0.612, -0.42);
-    ad(new T.Mesh(new T.PlaneGeometry(0.2, 0.05), new T.MeshBasicMaterial({ map: lcd })), 1.62, 0.545, -0.268);
+    keep(ad(new T.Mesh(new T.PlaneGeometry(0.2, 0.05), new T.MeshBasicMaterial({ map: lcd })), 1.62, 0.545, -0.266));
     ad(new T.Mesh(new T.TorusGeometry(0.12, 0.012, 6, 24).rotateX(Math.PI / 2), steel), 1.62, 0.63, -0.42);
   }
   // 紅白塑膠袋掛一串
@@ -4622,11 +4705,11 @@ const STALL = { x: 5.6, s: 217 },
         x = -1.35 + q * 3.1;
       P.push(new T.Vector3(x, 1.86 - Math.abs(Math.sin(q * Math.PI * 3)) * 0.13, -0.05));
     }
-    ad(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 60, 0.007, 5), dk));
+    keep(ad(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P), 60, 0.007, 5), dk)));
     for (const q of [1 / 6, 0.5, 5 / 6]) {
       const x = -1.35 + q * 3.1;
-      ad(new T.Mesh(new T.CylinderGeometry(0.022, 0.026, 0.06, 10), dk), x, 1.7, -0.05);
-      g.add(mesh(new T.SphereGeometry(0.052, 14, 10), new T.MeshBasicMaterial({ color: '#ffe9b0' }), x, 1.63, -0.05));
+      keep(ad(new T.Mesh(new T.CylinderGeometry(0.022, 0.026, 0.06, 10), dk), x, 1.7, -0.05));
+      keep(ad(new T.Mesh(new T.SphereGeometry(0.052, 14, 10), new T.MeshBasicMaterial({ color: '#ffe9b0' })), x, 1.63, -0.05));
     }
     for (const x of [-1.35, 1.75]) ad(tube(wd2, 0.02, [x, 0, -0.05], [x, 1.9, -0.05]));
   }
@@ -4661,9 +4744,14 @@ const STALL = { x: 5.6, s: 217 },
     ad(new T.Mesh(fg, mat('#fff', { map: t, side: T.DoubleSide, roughness: 0.72 })), 0.1, 0, -0.05);
   }
   g.updateMatrixWorld(true);
-  const dg = new T.Group();
-  dg.add(...D);
-  g.add(...bake(dg, 1, 1).children);
+  const merge = (a) => {
+    const d = new T.Group();
+    d.add(...a);
+    return bake(d, 1, 1).children;
+  };
+  g.add(...merge(D.filter((o) => !K.includes(o))));
+  stallG = { g, old: [...g.children] };
+  g.add(...merge(K));
   g.position.set(STALL.x, gy(STALL.x, STALL.s), -STALL.s);
   shade(g);
   scene.add(g);
@@ -6744,6 +6832,7 @@ const flat = (g, m, n) => {
     ),
     pit: flat(new T.CircleGeometry(1, 11).rotateX(-Math.PI / 2), mat('#4b4d53', { roughness: 1 }), RMAX),
   };
+const props = []; // 騎樓邊的爐子、竹篩：[種類, 群組]
 let pits = [],
   extra = [];
 
@@ -7969,7 +8058,7 @@ function reset() {
   }
   for (const b of bumps) {
     b.mesh.removeFromParent();
-    if (!b.mv) b.mesh.traverse((o) => o.geometry?.dispose());
+    if (!b.mv) b.mesh.traverse((o) => o.geometry?.userData.keep || o.geometry?.dispose());
   }
   items = [];
   bumps = [];
@@ -7979,6 +8068,7 @@ function reset() {
   boss.rotation.set(0, 0, 0);
   bossHat.rotation.set(0, 0, 0);
   bossHat.position.set(0, 1.03, -0.02);
+  if (bossFace) bossFace.emissiveIntensity = 0;
   marks.count = 0;
   $('#fade').style.opacity = 0;
   $('#gauge').hidden = true;
@@ -9189,6 +9279,7 @@ function sync(f = 0.18) {
       ),
     );
     boss.position.y = 1.02 + fly * 0.16;
+    if (crank && S.mode == 'run') crank.rotation.x = Math.PI / 2 - c;
   }
   if (S.fin < 2)
     for (const o of items)
@@ -9253,10 +9344,14 @@ function finale() {
       k++;
     }
     scene.add(boss);
-    boss.position.set(STALL.x + 0.2, y + 0.78, -STALL.s - 1.05);
+    boss.position.set(STALL.x + (crank ? -0.22 : 0.2), y + 0.78, -STALL.s - 1.05);
     boss.rotation.set(0, Math.PI, 0);
-    bossHat.rotation.x = -0.62;
-    bossHat.position.set(0, 0.95, -0.12);
+    // 有臉的模型：斗笠往後掀，露出笑臉；舊模型沒有五官，維持壓低
+    bossHat.rotation.x = crank ? 0.3 : -0.62;
+    if (crank) {
+      bossHat.position.set(0, 1.035, 0.02);
+      bossFace.emissiveIntensity = 0.32;
+    } else bossHat.position.set(0, 0.95, -0.12);
     S.cut = 1;
     for (let q = 0; q < Math.min(12, S.n); q++)
       if (snd && AC && !mute) sfx('tick', q, AC.currentTime + 0.25 + q * 0.085);
@@ -9975,6 +10070,7 @@ const stoves = [];
     }
     const h = new T.Group();
     h.add(g);
+    if (obs[t]) props.push([t, g]);
     if (t == 'stove') {
       const p = person({
         shirt: ['#b98a9c', '#7d8f7a', '#c9b489'][i % 3],
@@ -10053,6 +10149,145 @@ window.__game = {
   draw: () => ren.render(scene, cam),
   ren,
 };
+
+// ===== src/js/28-blender-scenery.js =====
+/* ---------- Blender 做的攤位、障礙物、街景：載入後換上（工具在 09b） ---------- */
+upgrade('攤位', async () => {
+  const p = await parts('stall', T.DoubleSide);
+  const o = ['stall_main', 'stall_umbrella', 'stall_tarp'].map((n) => shaded(mesh(p[n].geometry, p[n].material)));
+  o[2].castShadow = false;
+  for (const x of stallG.old) x.removeFromParent();
+  stallG.g.add(...o);
+});
+upgrade('障礙物', async () => {
+  const p = await parts('obstacles', T.DoubleSide),
+    use = (n, x = 0, y = 0, z = 0) => shaded(mesh(p['ob_' + n].geometry, p['ob_' + n].material, x, y, z));
+  for (const n in p) p[n].geometry.userData.keep = 1; // 每局重用，重來時不釋放
+  const old = { ...obs },
+    ember = new T.CylinderGeometry(0.27, 0.27, 0.02, 18),
+    emberM = new T.MeshBasicMaterial({ color: '#ff9a4a' }),
+    lampG = new T.SphereGeometry(0.075, 12, 9),
+    lampM = mat('#ff8a2b', { emissive: '#e85a10' });
+  ember.userData.keep = lampG.userData.keep = 1;
+  // 尺寸、碰撞半寬、可撞飛的部分都和原本相同，只換外觀
+  const neu = {
+    chair() {
+      const g = grp(use('chair'));
+      g.position.y = 0.22;
+      return [g, 0.95];
+    },
+    cone() {
+      const c = grp(use('cone'));
+      c.position.set(0.2, 0, 0.55);
+      const o = grp(grp(mesh(hole[0], hole[1]), mesh(hole[2], hole[3])), c);
+      o.fly = c;
+      return [o, 1.15];
+    },
+    cones() {
+      const r = old.cones(),
+        c = grp(use('cones'));
+      r[0].remove(r[0].fly);
+      r[0].add(c);
+      r[0].fly = c;
+      return r;
+    },
+    rough() {
+      const g = new T.Group();
+      for (let i = 0; i < 15; i++) {
+        const q = use('slab' + (i % 3), R(1, -1), 0, -R(6.6, 0.2));
+        q.scale.set(R(1.2, 0.6), R(0.18, 0.06), R(1.4, 0.8));
+        q.rotation.set(R(0.05, -0.05), R(6.3), 0);
+        g.add(q);
+      }
+      return [g, 1.35];
+    },
+    fish: () => [grp(use('trays'), use('fishes')), 1.25],
+    dry: () => [grp(use('trays'), use('radish')), 1],
+    fence() {
+      const g = grp(use('fence'));
+      for (const x of [-0.66, 0.66]) g.add(mesh(lampG, lampM, x, 1.1, 0.68));
+      return [g, 0.9];
+    },
+    boxes: () => [grp(use('boxes')), 0.95],
+    tire() {
+      const g = grp(use('tire'));
+      g.position.y = 0.46;
+      return [g, 0.42];
+    },
+    pots: () => [grp(use('pots')), 0.85],
+    dog() {
+      const g = grp(use('dog'));
+      g.legs = [];
+      for (const x of [-0.085, 0.085])
+        for (const z of [-0.2, 0.22]) {
+          const l = grp(use('dogleg'));
+          l.position.set(x, 0.36, z);
+          g.add(l);
+          g.legs.push(l);
+        }
+      g.scale.setScalar(1.15);
+      return [g, 0];
+    },
+    fruit: () => [grp(use('fruit')), 1.1],
+    plate() {
+      const g = grp(use('plate'));
+      g.children[0].rotation.y = 0.06;
+      return [g, 1.0];
+    },
+    stove: () => [grp(use('stove'), mesh(ember, emberM, 0, 0.66)), 0.85],
+  };
+  for (const k in neu) neu[k](); // 少零件就在這裡跳到 catch，不會換一半
+  Object.assign(obs, neu);
+  for (const [t, g] of props) {
+    const [n] = obs[t]();
+    shade(n);
+    g.clear().add(...n.children);
+  }
+  // 還在標題畫面就用新外觀重排一次；已經開跑則下一局才換
+  if (S.mode != 'run' && S.mode != 'stop' && S.mode != 'bill' && !window.__hold) {
+    reset();
+    camera(0, true);
+  }
+});
+upgrade('街景', async () => {
+  const p = await parts('street');
+  for (const k of ['ac', 'grille', 'frame', 'balc', 'awn', 'tank', 'pot', 'shut', 'util', 'xfmr', 'meter', 'scoot', 'scoot_rest'])
+    if (!p[k]) throw k;
+  const swap = (k, g) => {
+    for (const o of lotMesh[k] || []) {
+      o.geometry = g.geometry;
+      o.material = g.material;
+      o.computeBoundingSphere();
+    }
+  };
+  for (const k of ['ac', 'grille', 'frame', 'balc', 'awn', 'tank', 'pot', 'shut', 'util', 'xfmr', 'meter']) swap(k, p[k]);
+  for (const o of lotMesh.shut) o.castShadow = false;
+  swap('mbody', p.scoot);
+  // 速克達的輪子、椅墊、把手併成一件，跟著車身擺放
+  for (const o of lotMesh.mbody) {
+    const r = new T.InstancedMesh(p.scoot_rest.geometry, p.scoot_rest.material, o.count);
+    r.instanceMatrix = o.instanceMatrix;
+    r.receiveShadow = r.castShadow = true;
+    r.computeBoundingSphere();
+    scene.add(r);
+    tiny.push([tiny.find((t) => t[1] == o)[0], r]);
+  }
+  for (const k of ['wheel', 'hub', 'mseat'])
+    for (const o of lotMesh[k] || []) {
+      o.removeFromParent();
+      const i = tiny.findIndex((t) => t[1] == o);
+      if (i >= 0) tiny.splice(i, 1);
+    }
+});
+upgrade('店面', async () => {
+  const L = new T.TextureLoader(),
+    t = await Promise.all([0, 1].map((i) => L.loadAsync(`models/shop${i}.webp`)));
+  ['shop', 'shopb'].forEach((k, i) => {
+    t[i].colorSpace = T.SRGBColorSpace;
+    t[i].anisotropy = 8;
+    for (const o of lotMesh[k] || []) o.material.map = o.material.emissiveMap = t[i];
+  });
+});
 </script>
 </body>
 </html>

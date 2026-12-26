@@ -452,5 +452,6 @@ const flat = (g, m, n) => {
     ),
     pit: flat(new T.CircleGeometry(1, 11).rotateX(-Math.PI / 2), mat('#4b4d53', { roughness: 1 }), RMAX),
   };
+const props = []; // 騎樓邊的爐子、竹篩：[種類, 群組]
 let pits = [],
   extra = [];

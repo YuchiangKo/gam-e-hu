@@ -1,8 +1,9 @@
 /* ---------- 街景：所有重複零件都合併成一次繪製 ---------- */
 const walls = [],
   scoots = [],
-  TINY = /^(grille|leaf|ac|hub|mseat|mbody|wheel|pot|lampw)$/,
+  TINY = /^(grille|leaf|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
   tiny = [],
+  lotMesh = {}, // 各種零件的 InstancedMesh，28 會換成 Blender 模型
   lots = {},
   put = (k, x, ...a) => {
     const q = Math.abs(x);
@@ -62,6 +63,7 @@ for (const sd of [-1, 1]) {
       H = F * 3 + 0.3,
       col = PAL[(Q() * 9) | 0],
       fx = sd * 7,
+      out = sd > 0 ? Math.PI : 0, // 讓零件正面朝馬路
       z = -mid,
       g0 = height(s),
       y1 = Math.max(y + 3.2, g0 + 2.7);
@@ -72,8 +74,9 @@ for (const sd of [-1, 1]) {
     put('trim', fx, y1 + H, z, 0.3, 0.3, w, '#e3ddd1');
     for (const e of [-1, 1])
       put('body', sd * 7.25, (y + y1) / 2 - 1, z + e * (w / 2 - 0.3), 0.48, y1 - y + 2, 0.48, '#d8d2c6');
+    if (i % 3) put('meter', sd * 6.95, y1 - 1.35, z + w / 2 - 0.3, 1, 1, 1, '#fff', out);
     Q() < 0.6
-      ? put('shop', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, Q() < 0.5 ? '#fff' : '#cbb896')
+      ? put(i % 2 ? 'shop' : 'shopb', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, Q() < 0.5 ? '#fff' : '#cbb896')
       : put('shut', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, '#a9a59e');
     for (let f = 0; f < F; f++) {
       const wy = y1 + f * 3 + 1.75,
@@ -81,17 +84,17 @@ for (const sd of [-1, 1]) {
       for (let k = 0; k < n; k++) {
         const wz = z + (n > 1 ? (k - 0.5) * w * 0.46 : 0),
           ww = n > 1 ? 1.5 : 2.6;
-        put('trim', fx - sd * 0.03, wy, wz, 0.16, 1.6, ww + 0.22, '#2f5b4c');
+        put('frame', fx - sd * 0.03, wy, wz, 0.16, 1.6, ww + 0.22, '#2f5b4c', out);
         put(Q() < 0.36 ? 'glow' : 'glass', fx - sd * 0.08, wy, wz, 0.14, 1.4, ww);
         const r = Q();
-        if (r < 0.4) put('grille', fx - sd * 0.42, wy - 0.05, wz, 0.62, 1.55, ww + 0.16);
+        if (r < 0.4) put('grille', fx - sd * 0.42, wy - 0.05, wz, 0.62, 1.55, ww + 0.16, '#fff', out);
         else if (r < 0.6) {
-          put('ac', fx - sd * 0.32, wy - 1.02, wz, 0.5, 0.5, 0.8, '#d8d5cd');
+          put('ac', fx - sd * 0.32, wy - 1.02, wz, 0.5, 0.5, 0.8, '#d8d5cd', out);
         } else if (r < 0.8)
           put('awn', fx - sd * 0.5, wy + 0.95, wz, 1, 0.06, ww + 0.4, TIN[(Q() * 4) | 0], 0, 0, sd * 0.4);
       }
       if (Q() < 0.28) {
-        put('trim', fx - sd * 0.5, y1 + f * 3 + 0.35, z, 1, 0.7, w - 0.5, '#cdc6b9');
+        put('balc', fx - sd * 0.5, y1 + f * 3 + 0.35, z, 1, 0.7, w - 0.5, '#cdc6b9', out);
         for (let k = 0; k < 4; k++)
           put(
             'leaf',
@@ -189,9 +192,9 @@ for (const sd of [-1, 1]) {
       y = height(s),
       t = [x, y + 8.4, -s];
     walls.push({ x, s, r: 0.12, l: 0.12, t: 'pole' });
-    put0('pole', x, y + 4.4, -s, 0.2, 8.8, 0.2, '#8d8781');
+    put0('util', x, y + 4.4, -s, 0.2, 8.8, 0.2, '#fff', sd > 0 ? Math.PI : 0);
     put0('trim', x, y + 8, -s, 1.6, 0.12, 0.12, '#8d817c');
-    if (sd > 0) put0('soft', x + 0.35, y + 6.9, -s, 0.5, 0.8, 0.5, '#9fa5a6');
+    if (sd > 0) put0('xfmr', x + 0.35, y + 6.9, -s, 0.5, 0.8, 0.5);
     if (prev)
       for (const o of [-0.7, 0, 0.7])
         for (let k = 0; k < 8; k++)
@@ -312,14 +315,14 @@ for (const [a, b] of JUNC) {
         put('body', cx, y + H / 2 - 1, z, w - 0.1, H + 2, 8, col);
         put('trim', cx, y + 3.1, fz, w, 0.25, 0.3, '#e3ddd1');
         put('trim', cx, y + H, fz, w, 0.25, 0.3, '#e3ddd1');
-        put(Q() < 0.6 ? 'shop' : 'shut', cx, y + 1.45, fz + e * 0.06, w - 1.2, 2.6, 0.1, '#fff');
+        put(Q() < 0.6 ? (i % 2 ? 'shop' : 'shopb') : 'shut', cx, y + 1.45, fz + e * 0.06, 0.1, 2.6, w - 1.2, '#fff', Math.PI / 2);
         for (let f = 0; f < F; f++)
           for (const q of [-0.24, 0.24]) {
             const wy = y + 4.9 + f * 3;
             put('trim', cx + q * w, wy, fz + e * 0.03, 1.6, 1.6, 0.14, '#2f5b4c');
             put(Q() < 0.35 ? 'glow' : 'glass', cx + q * w, wy, fz + e * 0.07, 1.36, 1.36, 0.14);
           }
-        if (Q() < 0.6) put('awn', cx, y + 3, fz + e * 0.7, w - 0.6, 0.07, 1.5, TIN[(Q() * 4) | 0], 0, e * 0.28);
+        if (Q() < 0.6) put('awn', cx, y + 3, fz + e * 0.7, 1.5, 0.07, w - 0.6, TIN[(Q() * 4) | 0], Math.PI / 2, 0, e * 0.28);
         if (Q() < 0.45) put('sign' + ((Q() * 12) | 0), cx - w * 0.4, y + 5.6, fz + e * 0.55, 0.14, 2.2, 0.8);
         x += w;
       }
@@ -887,6 +890,12 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     body: [cube, wallM],
     trim: [cube, mat('#fff', { roughness: 0.7 })],
     shop: [cube, mat('#b9ad9c', { map: shopT, emissive: '#fff', emissiveMap: shopT, emissiveIntensity: 0.16 })],
+    shopb: [cube, mat('#b9ad9c', { map: shopT, emissive: '#fff', emissiveMap: shopT, emissiveIntensity: 0.16 })],
+    frame: [cube, mat('#fff', { roughness: 0.7 })],
+    balc: [cube, mat('#fff', { roughness: 0.7 })],
+    meter: [new T.BoxGeometry(0.06, 0.5, 0.26), mat('#a4aaab')],
+    util: [cyl, mat('#8d8781')],
+    xfmr: [cyl, mat('#9fa5a6')],
     shut: [cube, mat('#fff', { map: shutter })],
     glass: [cube, new T.MeshStandardMaterial({ color: '#5d6f7c', roughness: 0.28, metalness: 0.15 })],
     glow: [cube, mat('#d9cba8')],
@@ -942,6 +951,7 @@ SIGNS.forEach((w, i) => {
       !(MOB && /grille|trim|leaf|tree|ac$/.test(kn));
     o.receiveShadow = !/lamp|glow/.test(kn);
     o.computeBoundingSphere();
+    (lotMesh[kn] ??= []).push(o);
     if (TINY.test(kn)) tiny.push([+k.split('|')[1] * 36, o]);
     scene.add(o);
   }

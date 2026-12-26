@@ -631,6 +631,7 @@ const stoves = [];
     }
     const h = new T.Group();
     h.add(g);
+    if (obs[t]) props.push([t, g]);
     if (t == 'stove') {
       const p = person({
         shirt: ['#b98a9c', '#7d8f7a', '#c9b489'][i % 3],

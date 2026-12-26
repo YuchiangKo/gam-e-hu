@@ -164,7 +164,7 @@ function reset() {
   }
   for (const b of bumps) {
     b.mesh.removeFromParent();
-    if (!b.mv) b.mesh.traverse((o) => o.geometry?.dispose());
+    if (!b.mv) b.mesh.traverse((o) => o.geometry?.userData.keep || o.geometry?.dispose());
   }
   items = [];
   bumps = [];
@@ -174,6 +174,7 @@ function reset() {
   boss.rotation.set(0, 0, 0);
   bossHat.rotation.set(0, 0, 0);
   bossHat.position.set(0, 1.03, -0.02);
+  if (bossFace) bossFace.emissiveIntensity = 0;
   marks.count = 0;
   $('#fade').style.opacity = 0;
   $('#gauge').hidden = true;
