@@ -878,6 +878,14 @@ body:has(#gauge:not([hidden])) #hint {
     display: none; /* 從主畫面打開時沒有網址列，畫面本來就是滿的 */
   }
 }
+/* 主畫面版的空白在底部時（page.html 開頭判斷） */
+:root.low,
+:root.low body {
+  background: var(--ground);
+}
+:root.low #floor {
+  display: block;
+}
 :root.sand {
   --ground: #f3dfba;
 }

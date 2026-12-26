@@ -11,13 +11,29 @@
 <link rel="preload" as="fetch" crossorigin href="models/trike.glb"><link rel="preload" as="fetch" crossorigin href="models/boss.glb">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#bedbe9">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="柑會赴？">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="柑會赴？">
 <style>
 /*@css*/
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","round":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js","cannon":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
 </head>
 <body>
+<script>
+/* 加到主畫面時，iOS 會留一條網頁畫不到的空白，只會塗上網頁底色：
+   有頂端安全距離代表空白在底部，底色換成路面；沒有就是在頂端，用天空色 */
+{
+  const gap = () => {
+    const p = document.body.appendChild(document.createElement("i"));
+    p.style.cssText = "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)";
+    const top = p.offsetHeight;
+    p.remove();
+    const app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+    document.documentElement.classList.toggle("low", !!app && top > 20 && screen.height - innerHeight > 20 && innerHeight > innerWidth);
+  };
+  gap();
+  addEventListener("resize", gap);
+}
+</script>
 <div id="fps"></div><div id="pop" hidden></div><div id="vig"></div><div id="floor"></div><div id="hint"></div><div id="fade"></div><div id="gauge" hidden><span>空白鍵：甩尾！</span><div><u></u><s></s><i></i></div></div>
 <div id="hud" hidden><div class="hud" id="sp"><b>0</b> km/h</div><div id="lost"></div><div id="stick" hidden aria-label="搖桿"><i></i><b>甩尾</b></div><div class="hud" id="lf">車上還有<br><b>30</b> 件</div></div>
 <div id="ctl" class="idle"><button id="bp" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bs" aria-label="音量" aria-pressed="true" aria-expanded="false" aria-controls="vol"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="br" aria-label="重新開始"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4.5h-4.5"/></svg></button><div id="vol" hidden><input type="range" min="0" max="100" step="1" aria-label="音量，拉到底是靜音"></div></div><div id="pause" hidden><h2>暫停</h2><button id="res">繼續</button><button id="re2">重新開始</button><button id="menu2">換難度</button><p id="ph">P 繼續　R 重新開始　M 聲音</p></div>

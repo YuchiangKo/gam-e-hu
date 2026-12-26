@@ -80,6 +80,7 @@ function start() {
     camera(0, true);
   }
   S.mode = 'run';
+  sharpen();
   S.t = 0;
   S.Y = height(S.s) + 1.5;
   S.VY = 0;
@@ -253,6 +254,33 @@ function advance(dt) {
   soar(U.time.value);
   if (S.mode == 'run') hud();
 }
+// 連續三秒太慢才降一點解析度，最低 1.2 倍（再低就糊了）；
+// 降了也沒變快（例如省電模式固定 30 fps），就調回最清楚，不再降
+const clarity = { slow: 0, from: 0, off: false };
+function easeOff(f) {
+  if (clarity.off || S.mode != 'run') return (clarity.slow = 0);
+  if (clarity.from) {
+    if (++clarity.slow < 3) return;
+    if (f < clarity.from + 3) {
+      clarity.off = true;
+      sharpen();
+    }
+    clarity.from = clarity.slow = 0;
+    return;
+  }
+  clarity.slow = f < 48 ? clarity.slow + 1 : 0;
+  if (clarity.slow < 3 || ratio <= Math.min(1.2, SHARP)) return;
+  clarity.from = f;
+  clarity.slow = 0;
+  ratio = Math.max(Math.min(1.2, SHARP), ratio - 0.15);
+  size();
+}
+function sharpen() {
+  clarity.slow = clarity.from = 0;
+  if (ratio == SHARP) return;
+  ratio = SHARP;
+  size();
+}
 function frame(t) {
   requestAnimationFrame(frame);
   const raw = (t - last) / 1000 || 0;
@@ -266,10 +294,7 @@ function frame(t) {
   if (ft >= 1) {
     const f = fn / ft;
     $('#fps').textContent = Math.round(f) + ' fps';
-    if (f < 50 && ratio > 0.7) {
-      ratio = Math.max(0.7, ratio - 0.2);
-      size();
-    }
+    easeOff(f);
     fn = ft = 0;
   }
 }

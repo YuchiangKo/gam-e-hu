@@ -24,7 +24,8 @@ scene.add(key, key.target);
 const back = new T.DirectionalLight('#e6e2da', 0.4);
 back.position.set(0.3, 0.6, 1);
 scene.add(back);
-let ratio = Math.min(devicePixelRatio, 1.5);
+const SHARP = Math.min(devicePixelRatio, 1.5); // 最清楚的解析度，每局開始都回到這裡
+let ratio = SHARP;
 const size = () => {
   ren.setPixelRatio(ratio);
   ren.setSize(innerWidth, innerHeight, false);
