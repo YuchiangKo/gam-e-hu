@@ -1476,14 +1476,31 @@ const weld = (list) => {
       .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   };
 // 外凸鐵窗四種花樣，+x 朝馬路。實際大小 0.62 × 1.55 × 1.66，再縮成 1×1×1
-const cage = (kind) => {
+// lite：遠處用，鐵條改成單片
+const slat = (a, b, t) => {
+  // 一片薄條：朝外（+x），側面的橫條改朝上
+  const d = new T.Vector3(...b).sub(new T.Vector3(...a)),
+    l = d.length(),
+    x = d.divideScalar(l),
+    n = Math.abs(x.x) > 0.5 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0),
+    m = new T.Matrix4().makeBasis(n.clone().cross(x).negate(), x, n);
+  return new T.PlaneGeometry(t * 1.2, l)
+    .applyMatrix4(m)
+    .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+};
+const cage = (kind, lite) => {
   const X = 0.31,
     Y = 0.775,
     Z = 0.83,
     L = [],
-    b = (a, c, t = 0.022) => L.push([rod(a, c, t)]),
+    b = (a, c, t = 0.022) => L.push([(lite ? slat : rod)(a, c, t)]),
     front = (y0, z0, y1, z1, t) => b([X, y0, z0], [X, y1, z1], t),
-    hoop = (y, z, r, t = 0.012) => L.push([new T.TorusGeometry(r, t, 4, 14).rotateY(Math.PI / 2).translate(X, y, z)]);
+    hoop = (y, z, r, t = 0.012) =>
+      L.push([
+        (lite ? new T.RingGeometry(r - t * 1.2, r + t * 1.2, 8, 1) : new T.TorusGeometry(r, t, 4, 14))
+          .rotateY(Math.PI / 2)
+          .translate(X, y, z),
+      ]);
   for (const e of [-1, 1]) {
     front(-Y, e * Z, Y, e * Z, 0.036);
     front(e * Y, -Z, e * Y, Z, 0.036);
@@ -1531,10 +1548,9 @@ const cage = (kind) => {
   }
   return weld(L).scale(1 / 0.62, 1 / 1.55, 1 / 1.66);
 };
-const lanternG = () => {
+const lanternG = (n = 12) => {
   // 紅燈籠：有稜的圓鼓形，黑邊金穗。原點在吊點，半徑約 1
-  const n = 12,
-    pt = [
+  const pt = [
       [0.42, -0.2],
       [0.82, -0.42],
       [1, -0.9],
@@ -1548,7 +1564,7 @@ const lanternG = () => {
     p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
   }
   g.computeVertexNormals();
-  const cap = (r, y, h, c) => [new T.CylinderGeometry(r, r, h, 10).translate(0, y, 0), c];
+  const cap = (r, y, h, c) => [new T.CylinderGeometry(r, r, h, n - 2, 1, n < 9).translate(0, y, 0), c];
   return weld([
     [g, '#ffffff'],
     cap(0.44, -0.16, 0.12, '#3a2216'),
@@ -1558,11 +1574,13 @@ const lanternG = () => {
   ]);
 };
 // 木欄杆：長 1（沿 z）、高 1，擺放時再拉長
-const railG = () => {
+const railG = (n = 14) => {
   const L = [];
   for (const y of [-0.46, -0.05, 0.46]) L.push([new T.BoxGeometry(0.09, y > 0.4 ? 0.1 : 0.07, 1).translate(0, y, 0)]);
-  for (let i = 0; i <= 14; i++)
-    L.push([new T.BoxGeometry(i % 7 ? 0.04 : 0.1, 0.94, i % 7 ? 0.009 : 0.02).translate(0, 0, (i / 14 - 0.5) * 0.98)]);
+  for (let i = 0; i <= n; i++)
+    L.push([
+      new T.BoxGeometry(i % 7 ? 0.04 : 0.1, 0.94, i % 7 ? 0.126 / n : 0.02).translate(0, 0, (i / n - 0.5) * 0.98),
+    ]);
   return weld(L);
 };
 const shirtG = () => {
@@ -3284,6 +3302,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
       [g, m] = KIT[kn.replace('far.', '')] || [];
     if (!g) continue; // 招牌在下面另外合併
     const o = new T.InstancedMesh(g, m, L.length);
+    o.name = kn;
     L.forEach(([x, y, z, a, b, d, cc, ry, rx, rz], i) => {
       e.set(rx, ry, rz);
       o.setMatrixAt(i, M.compose(new T.Vector3(x, y, z), q.setFromEuler(e), new T.Vector3(a, b, d)));
@@ -3300,6 +3319,201 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     if (TINY.test(kn)) tiny.push([+k.split('|')[1] * 36, o]);
     scene.add(o);
   }
+}
+
+// ===== src/js/06b-far-away.js =====
+/* ---------- 遠處簡化：近的用精細版、遠的用低面數版，已經過去的不畫 ---------- */
+// 零件依路程排好，鏡頭每前進幾公尺，就把「附近」和「遠方」兩段各自搬進一個 InstancedMesh
+const FAR =
+    /^(frame|awn|tank|pot|shut|util|xfmr|ac|mbody|mrest|leaf|flow|crown|tree|redlan|cage\d|rail|shirt|noren|glass|glow|meter)$/,
+  CLOSE = MOB ? 38 : 62, // 幾公尺內用精細版
+  STEP = 5,
+  rolls = {},
+  lite = {
+    redlan: lanternG(6),
+    rail: railG(5),
+    ...Object.fromEntries([0, 1, 2, 3].map((k) => ['cage' + k, cage(k, 1)])),
+  }, // 其他的由 28 載入 models/lite.glb 後補上
+  copy = (kn, n) => {
+    const o = new T.InstancedMesh(lotMesh[kn][0].geometry, lotMesh[kn][0].material, n);
+    o.setColorAt(0, new T.Color());
+    o.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    o.instanceColor.setUsage(T.DynamicDrawUsage);
+    o.frustumCulled = false;
+    o.receiveShadow = lotMesh[kn][0].receiveShadow;
+    o.name = kn;
+    o.count = 0;
+    scene.add(o);
+    return o;
+  };
+let rolled = null; // 上次搬動時鏡頭的位置
+// 讀進（或換模型後重讀）一種零件的位置、顏色和外觀
+function enroll(kn) {
+  const L = lotMesh[kn],
+    all = [];
+  for (const o of L) {
+    o.removeFromParent(); // 原本的只留給影子用（06c）
+    for (let i = 0; i < o.count; i++) all.push([-o.instanceMatrix.array[i * 16 + 14], o, i]);
+  }
+  all.sort((a, b) => a[0] - b[0]);
+  const n = all.length,
+    r = (rolls[kn] ??= { near: copy(kn, n), far: copy(kn, n) });
+  r.s = Float32Array.from(all, (a) => a[0]);
+  r.M = new Float32Array(n * 16);
+  r.C = new Float32Array(n * 3);
+  all.forEach(([, o, i], k) => {
+    r.M.set(o.instanceMatrix.array.subarray(i * 16, i * 16 + 16), k * 16);
+    r.C.set(o.instanceColor ? o.instanceColor.array.subarray(i * 3, i * 3 + 3) : [1, 1, 1], k * 3);
+  });
+  r.near.geometry = L[0].geometry;
+  r.far.geometry = lite[kn] || L[0].geometry;
+  r.near.material = r.far.material = L[0].material;
+  rolled = null;
+}
+for (const kn in lotMesh)
+  if (FAR.test(kn)) {
+    enroll(kn);
+    for (let i = tiny.length; i--;) if (lotMesh[kn].includes(tiny[i][1])) tiny.splice(i, 1);
+  }
+// 路程 a～b 之間的零件搬進 o
+function haul(r, o, a, b) {
+  let i = 0,
+    n = r.s.length,
+    j;
+  while (i < n && r.s[i] < a) i++;
+  for (j = i; j < n && r.s[j] < b;) j++;
+  o.count = j - i;
+  o.visible = j > i;
+  if (j == i) return;
+  for (const [at, src, k] of [
+    [o.instanceMatrix, r.M, 16],
+    [o.instanceColor, r.C, 3],
+  ]) {
+    at.array.set(src.subarray(i * k, j * k));
+    at.clearUpdateRanges();
+    at.addUpdateRange(0, (j - i) * k);
+    at.needsUpdate = true;
+  }
+}
+function roll(q, run) {
+  const k = Math.floor(q / STEP) + (run ? 0 : 0.5);
+  if (k === rolled) return;
+  rolled = k;
+  const a = run ? q - 6 : Math.min(q - 6, 165), // 停下來看海時，兩旁的植物也要在
+    b = q + STEP + CLOSE;
+  for (const kn in rolls) {
+    const r = rolls[kn];
+    haul(r, r.near, a, b);
+    haul(r, r.far, b, TINY.test(kn) ? q + (MOB ? 105 : 135) : 1e4);
+  }
+}
+
+// ===== src/js/06c-still-shadows.js =====
+/* ---------- 街景的影子先算好：街景和太陽都不會動，算一次用二十幾公尺，不必每格重算 ---------- */
+// still 是同方向的另一盞燈（不放進場景），影子圖比平常大一圈，只畫街景。
+// 平常那張影子圖每格先把它貼上（plate），再畫三輪車、車子、路人。解析度和柔邊都和原本一樣。
+const still = new T.DirectionalLight(),
+  sunN = key.shadow.mapSize.x,
+  sunP = Math.round(sunN * 0.16), // 四周多算的格數
+  sunC = key.shadow.camera,
+  texW = (sunC.right - sunC.left) / sunN,
+  texH = (sunC.top - sunC.bottom) / sunN,
+  sunR = new T.Vector3(0, 1, 0).cross(KEY).normalize(), // 影子圖的右方與上方
+  sunU = KEY.clone().cross(sunR),
+  sunA = new T.Vector3(0, 1e6, 0), // 算好的那張以哪裡為中心
+  sunD = new T.Vector3(),
+  plateU = { tS: { value: null }, shift: { value: new T.Vector2() }, off: { value: 0 } };
+const casts = new Set(); // 街景裡會投影的零件：平常不投影，算 still 時才打開
+let stale = true; // 換模型或離開範圍後要重算
+{
+  still.castShadow = true;
+  still.shadow.mapSize.setScalar(sunN + sunP * 2);
+  Object.assign(still.shadow.camera, {
+    left: sunC.left - sunP * texW,
+    right: sunC.right + sunP * texW,
+    top: sunC.top + sunP * texH,
+    bottom: sunC.bottom - sunP * texH,
+    near: sunC.near,
+    far: sunC.far,
+  });
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const plate = new T.Mesh(
+    g,
+    new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: T.DoubleSide, fog: false }),
+  );
+  plate.customDepthMaterial = new T.ShaderMaterial({
+    uniforms: plateU,
+    side: T.DoubleSide,
+    blending: T.NoBlending,
+    depthFunc: T.AlwaysDepth,
+    vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', // 蓋滿整張圖的大三角形
+    fragmentShader: `#include <packing>
+uniform highp sampler2D tS;uniform vec2 shift;uniform float off;
+void main(){float d=unpackRGBAToDepth(texelFetch(tS,ivec2(gl_FragCoord.xy)+ivec2(shift),0));
+d=d>.9999?1.:clamp(d+off,0.,.9999);gl_FragColor=packDepthToRGBA(d);gl_FragDepth=d;}`,
+  });
+  plate.castShadow = true;
+  plate.frustumCulled = false;
+  scene.add(plate);
+  scene.children.unshift(scene.children.pop()); // 要最先貼
+  const town = new T.Group();
+  for (const kn in lotMesh)
+    if (!kn.startsWith('far.'))
+      for (const o of lotMesh[kn])
+        if (o.castShadow) {
+          casts.add(o);
+          o.castShadow = false;
+        }
+  // 手機重置繪圖後，three 會換一個新的 shadowMap，所以要重新接上
+  const hook = () => {
+    const sm = ren.shadowMap,
+      render = sm.render;
+    stale = true;
+    sm.render = function (lights, sc, cm) {
+      if (stale && lights.includes(key)) {
+        stale = false;
+        still.position.copy(sunA).addScaledVector(KEY, 60);
+        still.target.position.copy(sunA);
+        still.updateMatrixWorld();
+        still.target.updateMatrixWorld();
+        const seen = [];
+        for (const o of casts) {
+          seen.push(o.visible);
+          o.castShadow = o.visible = true;
+        }
+        town.children = [...casts];
+        render.call(this, [still], town, cm);
+        let i = 0;
+        for (const o of casts) {
+          o.castShadow = false;
+          o.visible = seen[i++];
+        }
+        plateU.tS.value = still.shadow.map.texture;
+      }
+      render.call(this, lights, sc, cm);
+    };
+  };
+  hook();
+  ren.domElement.addEventListener('webglcontextrestored', hook);
+}
+// 每格把太陽對準三輪車前方，並對齊影子圖的格子，影子邊緣才不會抖
+function sunAt(s, y) {
+  const c = key.target.position.set(0, y, -s);
+  let a = sunD.subVectors(c, sunA).dot(sunR) / texW,
+    b = sunD.dot(sunU) / texH;
+  if (Math.abs(a) > sunP - 1 || Math.abs(b) > sunP - 1) {
+    sunA.set(0, y + height(s + 11) - height(s), -s - 11);
+    stale = true;
+    a = sunD.subVectors(c, sunA).dot(sunR) / texW;
+    b = sunD.dot(sunU) / texH;
+  }
+  const i = Math.round(a),
+    j = Math.round(b);
+  c.addScaledVector(sunR, (i - a) * texW).addScaledVector(sunU, (j - b) * texH);
+  plateU.shift.value.set(sunP + i, sunP + j);
+  plateU.off.value = sunD.subVectors(c, sunA).dot(KEY) / (sunC.far - sunC.near);
+  key.position.copy(c).addScaledVector(KEY, 60);
 }
 
 // ===== src/js/07-tricycle.js =====
@@ -5130,6 +5344,47 @@ const { goods, bake } = (() => {
     },
   };
 
+  // 沒有貼圖的零件併成一件：顏色、粗糙度、金屬感寫進頂點，整件只要畫一次
+  const plain = {},
+    blend = (env, side) =>
+      (plain[env + '|' + side] ??= (() => {
+        const m = new T.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 1,
+          metalness: 1,
+          envMapIntensity: env,
+          side,
+        });
+        m.onBeforeCompile = (z) => {
+          z.vertexShader = z.vertexShader
+            .replace('#include <common>', '#include <common>\nattribute vec2 rm;varying vec2 vRM;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=rm;');
+          z.fragmentShader = z.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec2 vRM;')
+            .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRM.x;')
+            .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y;');
+        };
+        return m;
+      })());
+  // 透明、發光的零件：看起來一樣就當同一種（例如彈珠汽水的一顆顆氣泡）
+  const alike = (m) =>
+    'k' +
+    [
+      m.type,
+      m.color.getHex(),
+      m.emissive?.getHex(),
+      m.emissiveIntensity,
+      m.emissiveMap?.uuid,
+      m.opacity,
+      m.transparent,
+      m.roughness,
+      m.metalness,
+      m.envMapIntensity,
+      m.side,
+      m.depthWrite,
+      m.blending,
+      m.vertexColors,
+    ];
   // 同材質的零件合併成一塊，減少繪製次數
   function bake(root, scale, keep) {
     root.updateMatrixWorld(true);
@@ -5147,13 +5402,14 @@ const { goods, bake } = (() => {
         flip = o.matrixWorld.determinant() < 0;
       for (const r of grs) {
         const m = ms[r.materialIndex] || ms[0],
-          k =
-            m.map || m.transparent || (m.emissive && m.emissive.getHex())
-              ? m.uuid
-              : 'v' +
-                (m.metalness > 0.5 ? 'm' : m.roughness < 0.22 ? 'g' : m.roughness < 0.5 ? 's' : 'r') +
-                (m.side == T.DoubleSide ? 'd' : ''),
-          b = (bins[k] ??= { m, p: [], n: [], u: [], c: [] }),
+          k = m.map
+            ? m.uuid
+            : m.transparent || (m.emissive && m.emissive.getHex())
+              ? alike(m)
+              : m.isMeshStandardMaterial
+                ? 'v' + m.envMapIntensity + '|' + m.side
+                : 'w' + m.side,
+          b = (bins[k] ??= { m, p: [], n: [], u: [], c: [], r: [] }),
           A = g.attributes;
         for (let i = r.start; i < r.start + Math.min(r.count, A.position.count - r.start); i++) {
           const j = flip ? i - ((i - r.start) % 3) + [0, 2, 1][(i - r.start) % 3] : i;
@@ -5161,7 +5417,8 @@ const { goods, bake } = (() => {
           b.n.push(A.normal.getX(j), A.normal.getY(j), A.normal.getZ(j));
           b.u.push(A.uv ? A.uv.getX(j) : 0, A.uv ? A.uv.getY(j) : 0);
           const c = A.color ? [A.color.getX(j), A.color.getY(j), A.color.getZ(j)] : [1, 1, 1];
-          k[0] == 'v' ? b.c.push(c[0] * m.color.r, c[1] * m.color.g, c[2] * m.color.b) : 0;
+          if (/^[vw]/.test(k)) b.c.push(c[0] * m.color.r, c[1] * m.color.g, c[2] * m.color.b);
+          if (k[0] == 'v') b.r.push(m.roughness, m.metalness);
         }
       }
     });
@@ -5175,9 +5432,14 @@ const { goods, bake } = (() => {
       let m = b.m;
       if (b.c.length) {
         g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3));
-        m = m.clone();
-        m.color.set('#fff');
-        m.vertexColors = true;
+        if (b.r.length) {
+          g.setAttribute('rm', new T.Float32BufferAttribute(b.r, 2));
+          m = blend(m.envMapIntensity, m.side);
+        } else {
+          m = m.clone();
+          m.color.set('#fff');
+          m.vertexColors = true;
+        }
       }
       g.computeBoundingBox();
       box.union(g.boundingBox);
@@ -7682,6 +7944,18 @@ function dress(g) {
       to.add(o);
       g.worn.push(o);
     });
+  if (s.one) {
+    // 身體和手腳併成一件，每個頂點跟著自己的關節動，一個人只要畫一次
+    const o = s.one;
+    o.bind(
+      new T.Skeleton(
+        [g, ...J.flat()],
+        Array.from({ length: 9 }, () => new T.Matrix4()),
+      ),
+      new T.Matrix4(),
+    );
+    on(g, [o]);
+  }
   on(g, s.body);
   J.forEach(([l, kn, a, fo], i) => {
     on(l, s.thigh);
@@ -9510,7 +9784,11 @@ function reset() {
   }
   for (const b of bumps) {
     b.mesh.removeFromParent();
-    if (!b.mv) b.mesh.traverse((o) => o.geometry?.userData.keep || o.geometry?.dispose());
+    if (!b.mv)
+      b.mesh.traverse((o) => {
+        o.skeleton?.dispose();
+        o.geometry?.userData.keep || o.geometry?.dispose();
+      });
   }
   items = [];
   bumps = [];
@@ -10761,8 +11039,7 @@ function sync(f = 0.18) {
         o.mesh.quaternion.copy(b.quaternion);
       }
   truck.updateMatrixWorld(true);
-  key.target.position.set(0, S.Y, -S.s - 12);
-  key.position.copy(key.target.position).addScaledVector(KEY, 60);
+  sunAt(S.s + 12, S.Y);
 }
 
 // ===== src/js/26-ending.js =====
@@ -11111,6 +11388,7 @@ function camera(dt, snap) {
   {
     const q = -cam.position.z;
     for (const [z, o] of tiny) o.visible = z + 36 > q - 6 && (z < q + (MOB ? 70 : 100) || (S.mode != 'run' && z > 170));
+    roll(q, S.mode == 'run');
   }
   dome.position.copy(cam.position);
   if (S.sand != (S.sand = S.s > 184)) document.documentElement.classList.toggle('sand', S.sand); // 底部顏色跟著換
@@ -11680,7 +11958,7 @@ const stoves = [];
           mesh(new RB(0.03, 0.16, 0.52, 2, 0.012), m, 0, 1.42, z),
         );
       });
-    return g;
+    return grp(...bake(g, 1, 1).children);
   };
   const near = (s) => scoots.some((z) => Math.abs(z - s) < 1.7),
     L = [
@@ -11897,7 +12175,7 @@ upgrade('障礙物', async () => {
   }
 });
 upgrade('街景', async () => {
-  const p = await parts('street');
+  const [p, lo] = await Promise.all([parts('street'), parts('lite').catch(() => ({}))]); // lite：遠處用的低面數版
   for (const k of [
     'ac',
     'grille',
@@ -11930,14 +12208,17 @@ upgrade('街景', async () => {
     const r = new T.InstancedMesh(p.scoot_rest.geometry, p.scoot_rest.material, o.count);
     r.instanceMatrix = o.instanceMatrix;
     r.receiveShadow = true;
-    r.castShadow = !MOB;
     r.computeBoundingSphere();
-    scene.add(r);
-    tiny.push([tiny.find((t) => t[1] == o)[0], r]);
+    if (!MOB) casts.add(r);
+    (lotMesh.mrest ??= []).push(r);
   }
+  for (const k in lo) if (p[k]) lite[{ scoot: 'mbody', scoot_rest: 'mrest' }[k] || k] = lo[k].geometry;
+  for (const k in lotMesh) if (FAR.test(k)) enroll(k);
+  stale = true;
   for (const k of ['wheel', 'hub', 'mseat'])
     for (const o of lotMesh[k] || []) {
       o.removeFromParent();
+      casts.delete(o);
       const i = tiny.findIndex((t) => t[1] == o);
       if (i >= 0) tiny.splice(i, 1);
     }
@@ -11983,7 +12264,7 @@ upgrade('遠景', async () => {
   scene.add(G);
 });
 upgrade('植物', async () => {
-  const p = await parts('plants', T.DoubleSide);
+  const [p, lo] = await Promise.all([parts('plants', T.DoubleSide), parts('lite').catch(() => ({}))]);
   for (const k of ['leaf', 'tree', 'crown', 'flow', 'palm']) if (!p[k]) throw k;
   for (const k of ['leaf', 'tree', 'crown', 'flow', 'palm'])
     for (const o of lotMesh[k] || []) {
@@ -11995,6 +12276,9 @@ upgrade('植物', async () => {
       }
       o.computeBoundingSphere();
     }
+  for (const k in lo) if (p[k]) lite[k] = lo[k].geometry;
+  for (const k in rolls) enroll(k);
+  stale = true;
 });
 upgrade('車輛', async () => {
   const [p, st] = await Promise.all([parts('vehicles'), parts('street')]);
@@ -12075,24 +12359,26 @@ upgrade('路人', async () => {
     cloth = tinted(base, '#fff', { vertexColors: true }),
     printed = new Map(),
     C = new T.Color();
-  // 把零件併成一塊，各自的顏色寫進頂點，一個人只要畫 9 次
+  // 把零件併成一塊，各自的顏色和關節編號寫進頂點（[零件, 顏色, 關節]，順序同 15 的 dress）
   const fuse = (...list) => {
       let nv = 0,
         ni = 0;
-      const L = list.filter(Boolean).map(([n, c]) => {
+      const L = list.filter(Boolean).map(([n, c, b = 0]) => {
         const g = p[n].geometry; // 沒有這個零件就丟出錯誤
         nv += g.attributes.position.count;
         ni += g.index.count;
-        return [g, c];
+        return [g, c, b];
       });
       const P = new Float32Array(nv * 3),
         N = new Float32Array(nv * 3),
         U = new Float32Array(nv * 2),
         K = new Float32Array(nv * 3),
+        B = new Uint8Array(nv * 4),
+        W = new Float32Array(nv * 4),
         I = new Uint16Array(ni);
       let v = 0,
         i = 0;
-      for (const [g, c] of L) {
+      for (const [g, c, b] of L) {
         const a = g.attributes,
           n = a.position.count;
         C.set(c);
@@ -12102,6 +12388,8 @@ upgrade('路人', async () => {
           N.set([a.normal.getX(k), a.normal.getY(k), a.normal.getZ(k)], q * 3);
           U.set([a.uv.getX(k), a.uv.getY(k)], q * 2);
           K.set([C.r, C.g, C.b], q * 3);
+          B[q * 4] = b;
+          W[q * 4] = 1;
         }
         for (let k = 0; k < g.index.count; k++) I[i++] = g.index.getX(k) + v;
         v += n;
@@ -12112,7 +12400,11 @@ upgrade('路人', async () => {
       o.setAttribute('uv', new T.BufferAttribute(U, 2));
       o.setAttribute('color', new T.BufferAttribute(K, 3));
       o.setIndex(new T.BufferAttribute(I, 1));
-      return mesh(o, cloth);
+      o.setAttribute('skinIndex', new T.BufferAttribute(B, 4));
+      o.setAttribute('skinWeight', new T.BufferAttribute(W, 4));
+      const m = new T.SkinnedMesh(o, cloth);
+      m.boundingSphere = new T.Sphere(new T.Vector3(0, 0.85, 0), 1.3); // 手腳擺到最開也包得住
+      return m;
     },
     // 花布：前後直接投影，背後才沒有接縫
     print = (n, t) => {
@@ -12130,26 +12422,36 @@ upgrade('路人', async () => {
       bare = o.shorts || o.skirt,
       long = o.short === 0;
     return {
-      body: [
-        fuse(
-          ['hips', o.pants],
-          !o.print && ['shirt', o.shirt],
-          ['head', sk],
-          [o.long ? 'long' : hat ? 'under' : o.bun ? 'bun' : 'hair', o.hair],
-          hat && [hat, hc],
-          hat == 'helmet' && ['visor', '#fff'],
-          o.skirt && ['skirt', o.pants],
-          o.apron && ['apron', o.apron],
-          o.pack && ['pack', o.pack],
-        ),
-        ...(o.print ? [print('shirt', o.print)] : []),
-      ],
-      thigh: [fuse(bare ? ['thighB', sk] : ['thigh', o.pants], o.shorts && !o.skirt && ['thighS', o.pants])],
-      shin: [fuse(bare ? ['shinB', sk] : ['shin', o.pants], ['shoe', shoe], ['sole', '#d8d2c6'])],
-      upper: o.print
-        ? [fuse(['upper', sk]), print('sleeve', o.print)]
-        : [fuse(long ? ['sleeveL', o.shirt] : ['sleeve', o.shirt], !long && ['upper', sk])],
-      fore: [fuse(['fore', sk], long && ['foreL', o.shirt]), ...(o.bag ? [fuse(['tote', '#b8483c'])] : [])],
+      one: fuse(
+        ['hips', o.pants],
+        !o.print && ['shirt', o.shirt],
+        ['head', sk],
+        [o.long ? 'long' : hat ? 'under' : o.bun ? 'bun' : 'hair', o.hair],
+        hat && [hat, hc],
+        hat == 'helmet' && ['visor', '#fff'],
+        o.skirt && ['skirt', o.pants],
+        o.apron && ['apron', o.apron],
+        o.pack && ['pack', o.pack],
+        // 左右各一組：大腿、小腿、上臂、前臂
+        ...[1, 5].flatMap((k) => [
+          bare ? ['thighB', sk, k] : ['thigh', o.pants, k],
+          o.shorts && !o.skirt && ['thighS', o.pants, k],
+          bare ? ['shinB', sk, k + 1] : ['shin', o.pants, k + 1],
+          ['shoe', shoe, k + 1],
+          ['sole', '#d8d2c6', k + 1],
+          !o.print && [long ? 'sleeveL' : 'sleeve', o.shirt, k + 2],
+          (o.print || !long) && ['upper', sk, k + 2],
+          ['fore', sk, k + 3],
+          long && ['foreL', o.shirt, k + 3],
+        ]),
+        o.bag && ['tote', '#b8483c', 8], // 袋子只提在一邊
+      ),
+      // 花布另外一件
+      body: o.print ? [print('shirt', o.print)] : [],
+      thigh: [],
+      shin: [],
+      upper: o.print ? [print('sleeve', o.print)] : [],
+      fore: [],
     };
   };
   for (const o of [

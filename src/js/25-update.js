@@ -464,6 +464,5 @@ function sync(f = 0.18) {
         o.mesh.quaternion.copy(b.quaternion);
       }
   truck.updateMatrixWorld(true);
-  key.target.position.set(0, S.Y, -S.s - 12);
-  key.position.copy(key.target.position).addScaledVector(KEY, 60);
+  sunAt(S.s + 12, S.Y);
 }

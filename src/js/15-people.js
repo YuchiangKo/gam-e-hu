@@ -128,6 +128,18 @@ function dress(g) {
       to.add(o);
       g.worn.push(o);
     });
+  if (s.one) {
+    // 身體和手腳併成一件，每個頂點跟著自己的關節動，一個人只要畫一次
+    const o = s.one;
+    o.bind(
+      new T.Skeleton(
+        [g, ...J.flat()],
+        Array.from({ length: 9 }, () => new T.Matrix4()),
+      ),
+      new T.Matrix4(),
+    );
+    on(g, [o]);
+  }
   on(g, s.body);
   J.forEach(([l, kn, a, fo], i) => {
     on(l, s.thigh);

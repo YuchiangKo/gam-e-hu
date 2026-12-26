@@ -69,14 +69,31 @@ const weld = (list) => {
       .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   };
 // 外凸鐵窗四種花樣，+x 朝馬路。實際大小 0.62 × 1.55 × 1.66，再縮成 1×1×1
-const cage = (kind) => {
+// lite：遠處用，鐵條改成單片
+const slat = (a, b, t) => {
+  // 一片薄條：朝外（+x），側面的橫條改朝上
+  const d = new T.Vector3(...b).sub(new T.Vector3(...a)),
+    l = d.length(),
+    x = d.divideScalar(l),
+    n = Math.abs(x.x) > 0.5 ? new T.Vector3(0, 1, 0) : new T.Vector3(1, 0, 0),
+    m = new T.Matrix4().makeBasis(n.clone().cross(x).negate(), x, n);
+  return new T.PlaneGeometry(t * 1.2, l)
+    .applyMatrix4(m)
+    .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+};
+const cage = (kind, lite) => {
   const X = 0.31,
     Y = 0.775,
     Z = 0.83,
     L = [],
-    b = (a, c, t = 0.022) => L.push([rod(a, c, t)]),
+    b = (a, c, t = 0.022) => L.push([(lite ? slat : rod)(a, c, t)]),
     front = (y0, z0, y1, z1, t) => b([X, y0, z0], [X, y1, z1], t),
-    hoop = (y, z, r, t = 0.012) => L.push([new T.TorusGeometry(r, t, 4, 14).rotateY(Math.PI / 2).translate(X, y, z)]);
+    hoop = (y, z, r, t = 0.012) =>
+      L.push([
+        (lite ? new T.RingGeometry(r - t * 1.2, r + t * 1.2, 8, 1) : new T.TorusGeometry(r, t, 4, 14))
+          .rotateY(Math.PI / 2)
+          .translate(X, y, z),
+      ]);
   for (const e of [-1, 1]) {
     front(-Y, e * Z, Y, e * Z, 0.036);
     front(e * Y, -Z, e * Y, Z, 0.036);
@@ -124,10 +141,9 @@ const cage = (kind) => {
   }
   return weld(L).scale(1 / 0.62, 1 / 1.55, 1 / 1.66);
 };
-const lanternG = () => {
+const lanternG = (n = 12) => {
   // 紅燈籠：有稜的圓鼓形，黑邊金穗。原點在吊點，半徑約 1
-  const n = 12,
-    pt = [
+  const pt = [
       [0.42, -0.2],
       [0.82, -0.42],
       [1, -0.9],
@@ -141,7 +157,7 @@ const lanternG = () => {
     p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
   }
   g.computeVertexNormals();
-  const cap = (r, y, h, c) => [new T.CylinderGeometry(r, r, h, 10).translate(0, y, 0), c];
+  const cap = (r, y, h, c) => [new T.CylinderGeometry(r, r, h, n - 2, 1, n < 9).translate(0, y, 0), c];
   return weld([
     [g, '#ffffff'],
     cap(0.44, -0.16, 0.12, '#3a2216'),
@@ -151,11 +167,13 @@ const lanternG = () => {
   ]);
 };
 // 木欄杆：長 1（沿 z）、高 1，擺放時再拉長
-const railG = () => {
+const railG = (n = 14) => {
   const L = [];
   for (const y of [-0.46, -0.05, 0.46]) L.push([new T.BoxGeometry(0.09, y > 0.4 ? 0.1 : 0.07, 1).translate(0, y, 0)]);
-  for (let i = 0; i <= 14; i++)
-    L.push([new T.BoxGeometry(i % 7 ? 0.04 : 0.1, 0.94, i % 7 ? 0.009 : 0.02).translate(0, 0, (i / 14 - 0.5) * 0.98)]);
+  for (let i = 0; i <= n; i++)
+    L.push([
+      new T.BoxGeometry(i % 7 ? 0.04 : 0.1, 0.94, i % 7 ? 0.126 / n : 0.02).translate(0, 0, (i / n - 0.5) * 0.98),
+    ]);
   return weld(L);
 };
 const shirtG = () => {

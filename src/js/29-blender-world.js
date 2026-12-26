@@ -28,7 +28,7 @@ upgrade('遠景', async () => {
   scene.add(G);
 });
 upgrade('植物', async () => {
-  const p = await parts('plants', T.DoubleSide);
+  const [p, lo] = await Promise.all([parts('plants', T.DoubleSide), parts('lite').catch(() => ({}))]);
   for (const k of ['leaf', 'tree', 'crown', 'flow', 'palm']) if (!p[k]) throw k;
   for (const k of ['leaf', 'tree', 'crown', 'flow', 'palm'])
     for (const o of lotMesh[k] || []) {
@@ -40,6 +40,9 @@ upgrade('植物', async () => {
       }
       o.computeBoundingSphere();
     }
+  for (const k in lo) if (p[k]) lite[k] = lo[k].geometry;
+  for (const k in rolls) enroll(k);
+  stale = true;
 });
 upgrade('車輛', async () => {
   const [p, st] = await Promise.all([parts('vehicles'), parts('street')]);
@@ -120,24 +123,26 @@ upgrade('路人', async () => {
     cloth = tinted(base, '#fff', { vertexColors: true }),
     printed = new Map(),
     C = new T.Color();
-  // 把零件併成一塊，各自的顏色寫進頂點，一個人只要畫 9 次
+  // 把零件併成一塊，各自的顏色和關節編號寫進頂點（[零件, 顏色, 關節]，順序同 15 的 dress）
   const fuse = (...list) => {
       let nv = 0,
         ni = 0;
-      const L = list.filter(Boolean).map(([n, c]) => {
+      const L = list.filter(Boolean).map(([n, c, b = 0]) => {
         const g = p[n].geometry; // 沒有這個零件就丟出錯誤
         nv += g.attributes.position.count;
         ni += g.index.count;
-        return [g, c];
+        return [g, c, b];
       });
       const P = new Float32Array(nv * 3),
         N = new Float32Array(nv * 3),
         U = new Float32Array(nv * 2),
         K = new Float32Array(nv * 3),
+        B = new Uint8Array(nv * 4),
+        W = new Float32Array(nv * 4),
         I = new Uint16Array(ni);
       let v = 0,
         i = 0;
-      for (const [g, c] of L) {
+      for (const [g, c, b] of L) {
         const a = g.attributes,
           n = a.position.count;
         C.set(c);
@@ -147,6 +152,8 @@ upgrade('路人', async () => {
           N.set([a.normal.getX(k), a.normal.getY(k), a.normal.getZ(k)], q * 3);
           U.set([a.uv.getX(k), a.uv.getY(k)], q * 2);
           K.set([C.r, C.g, C.b], q * 3);
+          B[q * 4] = b;
+          W[q * 4] = 1;
         }
         for (let k = 0; k < g.index.count; k++) I[i++] = g.index.getX(k) + v;
         v += n;
@@ -157,7 +164,11 @@ upgrade('路人', async () => {
       o.setAttribute('uv', new T.BufferAttribute(U, 2));
       o.setAttribute('color', new T.BufferAttribute(K, 3));
       o.setIndex(new T.BufferAttribute(I, 1));
-      return mesh(o, cloth);
+      o.setAttribute('skinIndex', new T.BufferAttribute(B, 4));
+      o.setAttribute('skinWeight', new T.BufferAttribute(W, 4));
+      const m = new T.SkinnedMesh(o, cloth);
+      m.boundingSphere = new T.Sphere(new T.Vector3(0, 0.85, 0), 1.3); // 手腳擺到最開也包得住
+      return m;
     },
     // 花布：前後直接投影，背後才沒有接縫
     print = (n, t) => {
@@ -175,26 +186,36 @@ upgrade('路人', async () => {
       bare = o.shorts || o.skirt,
       long = o.short === 0;
     return {
-      body: [
-        fuse(
-          ['hips', o.pants],
-          !o.print && ['shirt', o.shirt],
-          ['head', sk],
-          [o.long ? 'long' : hat ? 'under' : o.bun ? 'bun' : 'hair', o.hair],
-          hat && [hat, hc],
-          hat == 'helmet' && ['visor', '#fff'],
-          o.skirt && ['skirt', o.pants],
-          o.apron && ['apron', o.apron],
-          o.pack && ['pack', o.pack],
-        ),
-        ...(o.print ? [print('shirt', o.print)] : []),
-      ],
-      thigh: [fuse(bare ? ['thighB', sk] : ['thigh', o.pants], o.shorts && !o.skirt && ['thighS', o.pants])],
-      shin: [fuse(bare ? ['shinB', sk] : ['shin', o.pants], ['shoe', shoe], ['sole', '#d8d2c6'])],
-      upper: o.print
-        ? [fuse(['upper', sk]), print('sleeve', o.print)]
-        : [fuse(long ? ['sleeveL', o.shirt] : ['sleeve', o.shirt], !long && ['upper', sk])],
-      fore: [fuse(['fore', sk], long && ['foreL', o.shirt]), ...(o.bag ? [fuse(['tote', '#b8483c'])] : [])],
+      one: fuse(
+        ['hips', o.pants],
+        !o.print && ['shirt', o.shirt],
+        ['head', sk],
+        [o.long ? 'long' : hat ? 'under' : o.bun ? 'bun' : 'hair', o.hair],
+        hat && [hat, hc],
+        hat == 'helmet' && ['visor', '#fff'],
+        o.skirt && ['skirt', o.pants],
+        o.apron && ['apron', o.apron],
+        o.pack && ['pack', o.pack],
+        // 左右各一組：大腿、小腿、上臂、前臂
+        ...[1, 5].flatMap((k) => [
+          bare ? ['thighB', sk, k] : ['thigh', o.pants, k],
+          o.shorts && !o.skirt && ['thighS', o.pants, k],
+          bare ? ['shinB', sk, k + 1] : ['shin', o.pants, k + 1],
+          ['shoe', shoe, k + 1],
+          ['sole', '#d8d2c6', k + 1],
+          !o.print && [long ? 'sleeveL' : 'sleeve', o.shirt, k + 2],
+          (o.print || !long) && ['upper', sk, k + 2],
+          ['fore', sk, k + 3],
+          long && ['foreL', o.shirt, k + 3],
+        ]),
+        o.bag && ['tote', '#b8483c', 8], // 袋子只提在一邊
+      ),
+      // 花布另外一件
+      body: o.print ? [print('shirt', o.print)] : [],
+      thigh: [],
+      shin: [],
+      upper: o.print ? [print('sleeve', o.print)] : [],
+      fore: [],
     };
   };
   for (const o of [

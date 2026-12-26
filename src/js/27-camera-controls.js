@@ -65,6 +65,7 @@ function camera(dt, snap) {
   {
     const q = -cam.position.z;
     for (const [z, o] of tiny) o.visible = z + 36 > q - 6 && (z < q + (MOB ? 70 : 100) || (S.mode != 'run' && z > 170));
+    roll(q, S.mode == 'run');
   }
   dome.position.copy(cam.position);
   if (S.sand != (S.sand = S.s > 184)) document.documentElement.classList.toggle('sand', S.sand); // 底部顏色跟著換
@@ -634,7 +635,7 @@ const stoves = [];
           mesh(new RB(0.03, 0.16, 0.52, 2, 0.012), m, 0, 1.42, z),
         );
       });
-    return g;
+    return grp(...bake(g, 1, 1).children);
   };
   const near = (s) => scoots.some((z) => Math.abs(z - s) < 1.7),
     L = [

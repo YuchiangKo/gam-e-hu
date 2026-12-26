@@ -182,7 +182,11 @@ function reset() {
   }
   for (const b of bumps) {
     b.mesh.removeFromParent();
-    if (!b.mv) b.mesh.traverse((o) => o.geometry?.userData.keep || o.geometry?.dispose());
+    if (!b.mv)
+      b.mesh.traverse((o) => {
+        o.skeleton?.dispose();
+        o.geometry?.userData.keep || o.geometry?.dispose();
+      });
   }
   items = [];
   bumps = [];

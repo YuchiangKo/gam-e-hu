@@ -1016,6 +1016,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
       [g, m] = KIT[kn.replace('far.', '')] || [];
     if (!g) continue; // 招牌在下面另外合併
     const o = new T.InstancedMesh(g, m, L.length);
+    o.name = kn;
     L.forEach(([x, y, z, a, b, d, cc, ry, rx, rz], i) => {
       e.set(rx, ry, rz);
       o.setMatrixAt(i, M.compose(new T.Vector3(x, y, z), q.setFromEuler(e), new T.Vector3(a, b, d)));

@@ -1700,6 +1700,47 @@ const { goods, bake } = (() => {
     },
   };
 
+  // 沒有貼圖的零件併成一件：顏色、粗糙度、金屬感寫進頂點，整件只要畫一次
+  const plain = {},
+    blend = (env, side) =>
+      (plain[env + '|' + side] ??= (() => {
+        const m = new T.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 1,
+          metalness: 1,
+          envMapIntensity: env,
+          side,
+        });
+        m.onBeforeCompile = (z) => {
+          z.vertexShader = z.vertexShader
+            .replace('#include <common>', '#include <common>\nattribute vec2 rm;varying vec2 vRM;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=rm;');
+          z.fragmentShader = z.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec2 vRM;')
+            .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vRM.x;')
+            .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y;');
+        };
+        return m;
+      })());
+  // 透明、發光的零件：看起來一樣就當同一種（例如彈珠汽水的一顆顆氣泡）
+  const alike = (m) =>
+    'k' +
+    [
+      m.type,
+      m.color.getHex(),
+      m.emissive?.getHex(),
+      m.emissiveIntensity,
+      m.emissiveMap?.uuid,
+      m.opacity,
+      m.transparent,
+      m.roughness,
+      m.metalness,
+      m.envMapIntensity,
+      m.side,
+      m.depthWrite,
+      m.blending,
+      m.vertexColors,
+    ];
   // 同材質的零件合併成一塊，減少繪製次數
   function bake(root, scale, keep) {
     root.updateMatrixWorld(true);
@@ -1717,13 +1758,14 @@ const { goods, bake } = (() => {
         flip = o.matrixWorld.determinant() < 0;
       for (const r of grs) {
         const m = ms[r.materialIndex] || ms[0],
-          k =
-            m.map || m.transparent || (m.emissive && m.emissive.getHex())
-              ? m.uuid
-              : 'v' +
-                (m.metalness > 0.5 ? 'm' : m.roughness < 0.22 ? 'g' : m.roughness < 0.5 ? 's' : 'r') +
-                (m.side == T.DoubleSide ? 'd' : ''),
-          b = (bins[k] ??= { m, p: [], n: [], u: [], c: [] }),
+          k = m.map
+            ? m.uuid
+            : m.transparent || (m.emissive && m.emissive.getHex())
+              ? alike(m)
+              : m.isMeshStandardMaterial
+                ? 'v' + m.envMapIntensity + '|' + m.side
+                : 'w' + m.side,
+          b = (bins[k] ??= { m, p: [], n: [], u: [], c: [], r: [] }),
           A = g.attributes;
         for (let i = r.start; i < r.start + Math.min(r.count, A.position.count - r.start); i++) {
           const j = flip ? i - ((i - r.start) % 3) + [0, 2, 1][(i - r.start) % 3] : i;
@@ -1731,7 +1773,8 @@ const { goods, bake } = (() => {
           b.n.push(A.normal.getX(j), A.normal.getY(j), A.normal.getZ(j));
           b.u.push(A.uv ? A.uv.getX(j) : 0, A.uv ? A.uv.getY(j) : 0);
           const c = A.color ? [A.color.getX(j), A.color.getY(j), A.color.getZ(j)] : [1, 1, 1];
-          k[0] == 'v' ? b.c.push(c[0] * m.color.r, c[1] * m.color.g, c[2] * m.color.b) : 0;
+          if (/^[vw]/.test(k)) b.c.push(c[0] * m.color.r, c[1] * m.color.g, c[2] * m.color.b);
+          if (k[0] == 'v') b.r.push(m.roughness, m.metalness);
         }
       }
     });
@@ -1745,9 +1788,14 @@ const { goods, bake } = (() => {
       let m = b.m;
       if (b.c.length) {
         g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3));
-        m = m.clone();
-        m.color.set('#fff');
-        m.vertexColors = true;
+        if (b.r.length) {
+          g.setAttribute('rm', new T.Float32BufferAttribute(b.r, 2));
+          m = blend(m.envMapIntensity, m.side);
+        } else {
+          m = m.clone();
+          m.color.set('#fff');
+          m.vertexColors = true;
+        }
       }
       g.computeBoundingBox();
       box.union(g.boundingBox);

@@ -97,7 +97,7 @@ upgrade('障礙物', async () => {
   }
 });
 upgrade('街景', async () => {
-  const p = await parts('street');
+  const [p, lo] = await Promise.all([parts('street'), parts('lite').catch(() => ({}))]); // lite：遠處用的低面數版
   for (const k of [
     'ac',
     'grille',
@@ -130,14 +130,17 @@ upgrade('街景', async () => {
     const r = new T.InstancedMesh(p.scoot_rest.geometry, p.scoot_rest.material, o.count);
     r.instanceMatrix = o.instanceMatrix;
     r.receiveShadow = true;
-    r.castShadow = !MOB;
     r.computeBoundingSphere();
-    scene.add(r);
-    tiny.push([tiny.find((t) => t[1] == o)[0], r]);
+    if (!MOB) casts.add(r);
+    (lotMesh.mrest ??= []).push(r);
   }
+  for (const k in lo) if (p[k]) lite[{ scoot: 'mbody', scoot_rest: 'mrest' }[k] || k] = lo[k].geometry;
+  for (const k in lotMesh) if (FAR.test(k)) enroll(k);
+  stale = true;
   for (const k of ['wheel', 'hub', 'mseat'])
     for (const o of lotMesh[k] || []) {
       o.removeFromParent();
+      casts.delete(o);
       const i = tiny.findIndex((t) => t[1] == o);
       if (i >= 0) tiny.splice(i, 1);
     }
