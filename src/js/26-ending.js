@@ -59,9 +59,10 @@ function finale() {
     S.cut = 1;
     for (let q = 0; q < Math.min(12, S.n); q++)
       if (snd && AC && !mute) sfx('tick', q, AC.currentTime + 0.25 + q * 0.085);
-    pop(S.n == items.length ? '完美開張！' : S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
+    if (S.n == items.length) celebrate(order);
+    else pop(S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
   }
-  if (S.fin == 2 && t > 4.6) bill();
+  if (S.fin == 2 && t > (S.party ? 7 : 4.6)) bill(); // 完美開張多留一點時間慶祝;
   if (S.fin == 1 && !S.n) {
     const k = clamp((S.t - S.f0) / 4, 0, 1),
       e = 1 - (1 - k) ** 2,
@@ -150,6 +151,14 @@ function bill() {
       : sum > best
         ? '新紀錄！'
         : `最高紀錄 $${best}`;
+  $('#bill').classList.toggle('all', n == items.length);
+  if (S.party) {
+    $('#win').className = 'up';
+    cannon(calm ? 0 : 35);
+  }
   $('#bill').hidden = false;
+  // 直拿時大字貼著收據上緣，不蓋到店名
+  if (S.party && innerWidth <= 600)
+    $('#win').style.top = Math.max(8, $('#bill').offsetTop - $('#win b').offsetHeight - 6) + 'px';
   $('#again').focus({ preventScroll: true });
 }

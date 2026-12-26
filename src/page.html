@@ -9,7 +9,9 @@
 <meta name="claude:search" content="A bright, silly 3D browser game set in a sunny Taiwanese hill town. The player steers an old cargo tricycle full of corner-shop goods down a steep street, slides left and right to catch what floats up at each jump, then times a drift on the beach. What is left is set out on a seaside stall with a score. Downhill driving, catching, physics comedy.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;900&display=swap">
 <link rel="preload" as="fetch" crossorigin href="models/trike.glb"><link rel="preload" as="fetch" crossorigin href="models/boss.glb">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#bedbe9">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="柑會赴？">
 <style>
 /*@css*/
 </style>
@@ -22,6 +24,7 @@
 
 <div id="title"><h1>柑會赴？</h1><p class="sub">柑仔店，來得及嗎？</p><p class="cash" hidden>累積現金 <b></b></p><p id="how">「今天海邊開張，30 件貨都上車了，啊就是忘了綁。」<br><span>按 ← → 幫老闆閃人閃車，到沙灘按空白鍵，甩尾停好就能開店。</span></p><div class="lv"><button id="go2"><b>行人地獄</b></button><button id="go"><b>簡單</b></button></div></div>
 <div id="bill" hidden><div class="shop">柑會赴　柑仔店</div><h2>今日開店</h2><div class="meta"><span></span><span></span></div><ul></ul><strong></strong><p id="end"></p><p class="cash">累積現金 <b></b></p><div class="bar"></div><button id="again">再送一次</button><button id="menu" class="alt">換難度</button></div>
+<div id="win" hidden><i></i><b>完美開張！</b><span>30 件，全部送到</span></div><canvas id="fest" hidden></canvas>
 <script type="module">
 /*@js*/
 </script>

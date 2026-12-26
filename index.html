@@ -9,13 +9,17 @@
 <meta name="claude:search" content="A bright, silly 3D browser game set in a sunny Taiwanese hill town. The player steers an old cargo tricycle full of corner-shop goods down a steep street, slides left and right to catch what floats up at each jump, then times a drift on the beach. What is left is set out on a seaside stall with a score. Downhill driving, catching, physics comedy.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;900&display=swap">
 <link rel="preload" as="fetch" crossorigin href="models/trike.glb"><link rel="preload" as="fetch" crossorigin href="models/boss.glb">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#bedbe9">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="柑會赴？">
 <style>
 :root {
   color-scheme: dark;
   --red: #b5483c;
   --paper: #f8f2e6;
   --ink: #2a221c;
+  --sky: #bedbe9; /* 畫面頂端天空的顏色，手機狀態列後面會露出來 */
+  --top: env(safe-area-inset-top, 0px);
 }
 * {
   box-sizing: border-box;
@@ -29,7 +33,7 @@ body {
 }
 body {
   margin: 0;
-  background: #8fd0f5;
+  background: var(--sky);
   color: #fff;
   font:
     500 16px/1.5 'Noto Sans TC',
@@ -50,7 +54,7 @@ canvas {
 }
 .hud {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px) * 0.6);
   text-shadow: 0 1px 8px #0009;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
@@ -70,7 +74,7 @@ canvas {
 #fps {
   position: fixed;
   left: 12px;
-  top: 10px;
+  top: calc(10px + var(--top));
   font-size: 13px;
   text-shadow: 0 1px 4px #000a;
   pointer-events: none;
@@ -121,7 +125,7 @@ h1 {
   position: fixed;
   left: 0;
   right: 0;
-  top: 5%;
+  top: calc(5% + var(--top));
   text-align: center;
   font-size: clamp(44px, 8vw, 80px);
   font-weight: 900;
@@ -230,7 +234,7 @@ button:focus-visible {
   position: fixed;
   left: 0;
   right: 0;
-  top: 11%;
+  top: calc(11% + var(--top));
   text-align: center;
   font:
     900 clamp(38px, 6vw, 64px)/1 'Chiron GoRound TC',
@@ -285,7 +289,7 @@ button:focus-visible {
 }
 #ctl {
   position: fixed;
-  top: 12px;
+  top: calc(12px + var(--top));
   right: 12px;
   display: flex;
   gap: 8px;
@@ -566,9 +570,9 @@ button:focus-visible {
   #bill {
     right: 16px;
     top: auto;
-    bottom: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px) * 0.6);
     transform: none;
-    max-height: 92dvh;
+    max-height: calc(92dvh - var(--top));
     padding: 14px 18px 18px;
   }
   #bill .shop {
@@ -779,7 +783,7 @@ button:focus-visible {
 #gauge {
   position: fixed;
   left: 50%;
-  top: 11%;
+  top: calc(11% + var(--top));
   width: min(680px, 88vw);
   transform: translateX(-50%);
   text-align: center;
@@ -854,6 +858,139 @@ body:has(#gauge:not([hidden])) #hint {
     height: 46px;
   }
 }
+/* 畫面頂端淡淡接到狀態列的顏色，看不出接縫 */
+#vig::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  background: linear-gradient(var(--sky), transparent);
+}
+/* 暫停時狀態列一起變暗 */
+body:has(#pause:not([hidden])) {
+  background: linear-gradient(rgba(28, 30, 38, 0.55), rgba(28, 30, 38, 0.55)), var(--sky);
+  background-color: color-mix(in srgb, var(--sky) 45%, #1c1e26);
+}
+/* 完美開張 */
+#fest,
+#win {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2;
+}
+#fest {
+  z-index: 4;
+}
+#win {
+  left: 0;
+  right: 0;
+  top: calc(15% + var(--top));
+  text-align: center;
+  transition:
+    top 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+    right 0.5s;
+}
+#win b,
+#win span {
+  position: relative;
+  display: block;
+  font-family: 'Chiron GoRound TC', 'Noto Sans TC', sans-serif;
+  font-weight: 900;
+  white-space: nowrap;
+  color: #ffe14d;
+  -webkit-text-stroke: 12px #b32a1a;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 5px 0 #5c1a10);
+}
+#win b {
+  font-size: min(17.5vw, 130px);
+  line-height: 1.15;
+  animation:
+    slam 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both,
+    sway 1.1s 0.6s ease-in-out infinite alternate;
+}
+#win span {
+  margin-top: 6px;
+  font-size: min(6.6vw, 44px);
+  color: #fff;
+  -webkit-text-stroke-width: 8px;
+  animation: slam 0.5s 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+#win i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(170vw, 1100px);
+  aspect-ratio: 1;
+  margin: calc(min(170vw, 1100px) / -2);
+  background: repeating-conic-gradient(#ffd75acc 0 9deg, transparent 9deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 20%, transparent);
+  mask: radial-gradient(closest-side, #000 20%, transparent);
+  animation: rays 16s linear infinite;
+  transition: opacity 0.5s;
+}
+@keyframes slam {
+  from {
+    transform: scale(3) rotate(-10deg);
+    opacity: 0;
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg) scale(1.05);
+  }
+}
+@keyframes rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* 收據出來後，大字移到上方（電腦在左邊） */
+#win.up {
+  right: min(560px, 50vw);
+  top: 24%;
+}
+#win.up b {
+  font-size: min(9vw, 130px);
+}
+#win.up i {
+  opacity: 0;
+}
+#bill.all #end {
+  margin: 2px 0 8px;
+  font:
+    900 34px/1.25 'Chiron GoRound TC',
+    'Noto Sans TC',
+    sans-serif;
+  letter-spacing: 0.08em;
+  color: #c8321f;
+}
+#bill.all strong {
+  color: #c8321f;
+}
+@media (max-width: 600px) {
+  #win.up {
+    right: 0;
+    top: calc(58px + var(--top));
+  }
+  #win.up b {
+    font-size: min(15vw, 8dvh);
+  }
+  #win.up span {
+    display: none;
+  }
+  #bill.all #end {
+    display: none; /* 上面已經有大字 */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #win * {
+    animation: none !important;
+  }
+}
 [hidden] {
   display: none !important;
 }
@@ -872,6 +1009,7 @@ body:has(#gauge:not([hidden])) #hint {
 
 <div id="title"><h1>柑會赴？</h1><p class="sub">柑仔店，來得及嗎？</p><p class="cash" hidden>累積現金 <b></b></p><p id="how">「今天海邊開張，30 件貨都上車了，啊就是忘了綁。」<br><span>按 ← → 幫老闆閃人閃車，到沙灘按空白鍵，甩尾停好就能開店。</span></p><div class="lv"><button id="go2"><b>行人地獄</b></button><button id="go"><b>簡單</b></button></div></div>
 <div id="bill" hidden><div class="shop">柑會赴　柑仔店</div><h2>今日開店</h2><div class="meta"><span></span><span></span></div><ul></ul><strong></strong><p id="end"></p><p class="cash">累積現金 <b></b></p><div class="bar"></div><button id="again">再送一次</button><button id="menu" class="alt">換難度</button></div>
+<div id="win" hidden><i></i><b>完美開張！</b><span>30 件，全部送到</span></div><canvas id="fest" hidden></canvas>
 <script type="module">
 // ===== src/js/01-setup.js =====
 import * as T from 'three';
@@ -1034,8 +1172,9 @@ const KINDS = {
 
 // ===== src/js/03-renderer.js =====
 /* ---------- 基本 ---------- */
+// 出圖前的調整：陰影裡的紅、綠、木頭色保留濃度，偏藍的壓淡；明暗對比拉開一點
 T.ShaderChunk.tonemapping_fragment +=
-  '\n{vec3 c=clamp(gl_FragColor.rgb,0.,1.);float g=dot(c,vec3(.25,.65,.1));c=max(vec3(0.),mix(vec3(g),c,mix(.62,1.1,smoothstep(.0,.3,g))));vec3 p=sqrt(c);p=mix(p,p*p*(3.-2.*p),1.);c=p*p*mix(vec3(.985,1.,1.02),vec3(1.025,1.,.965),smoothstep(.02,.55,g));gl_FragColor.rgb=c;}';
+  '\n{vec3 c=clamp(gl_FragColor.rgb,0.,1.);float g=dot(c,vec3(.25,.65,.1)),b=smoothstep(.0,.3,g);c=max(vec3(0.),mix(vec3(g),c,mix(.98,1.2,b)*mix(mix(.51,1.,b),1.,smoothstep(-.01,.03,c.r-c.b))));vec3 p=sqrt(c);p=clamp(mix(p,p*p*(3.-2.*p),1.12),0.,1.);c=p*p*mix(vec3(.985,1.,1.02),vec3(1.025,1.,.965),smoothstep(.02,.55,g));gl_FragColor.rgb=c;}';
 const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 document.body.prepend(ren.domElement);
 ren.toneMapping = T.AgXToneMapping;
@@ -1043,7 +1182,7 @@ ren.toneMappingExposure = EXPO;
 ren.shadowMap.enabled = true;
 ren.shadowMap.type = MOB ? T.PCFShadowMap : T.PCFSoftShadowMap;
 const scene = new T.Scene();
-scene.fog = new T.Fog('#d3dde0', 40, 860);
+scene.fog = new T.Fog('#c3dae6', 60, 860);
 const cam = new T.PerspectiveCamera(58, 1, 0.1, 1400);
 const SUN = new T.Vector3(-0.5, 0.3, -0.8).normalize(),
   KEY = new T.Vector3(0.33, 0.62, 0.4).normalize();
@@ -1231,6 +1370,548 @@ hill(
   ['#2f5236', '#47683c', '#6b6554'],
 );
 
+// ===== src/js/04b-old-town.js =====
+/* ---------- 九份老街：街屋、鐵窗、燈籠、石階（由 05、06 呼叫） ---------- */
+// 六段老街 [起, 迄]，用整數公尺，中間隔著路口
+const TOWN = [
+    [-174, -85],
+    [-74, -30],
+    [-19, 31],
+    [42, 86],
+    [97, 142],
+    [153, 178],
+  ],
+  inTown = (s) => TOWN.find(([a, b]) => s >= a && s < b),
+  // 把整條路切成 [起, 迄, 是不是老街]
+  spans = (s0, s1) => {
+    const r = [];
+    let s = s0;
+    for (const [a, b] of TOWN) {
+      if (a > s) r.push([s, a, 0]);
+      r.push([a, b, 1]);
+      s = b;
+    }
+    if (s < s1) r.push([s, s1, 0]);
+    return r;
+  };
+// 牆的材質編號：灰泥、紅磚、洗石子、方磁磚、石砌
+const [PLAS, BRICK, WASH, TILE, STONE] = [0, 1, 2, 3, 4],
+  FACES = [
+    [BRICK, '#98452f'],
+    [PLAS, '#8fb8a0'],
+    [WASH, '#a39c8f'],
+    [TILE, '#efe9d8'],
+    [PLAS, '#d9a24a'],
+    [BRICK, '#8a3f2e'],
+    [TILE, '#7fae9f'],
+    [PLAS, '#e6d3a6'],
+    [WASH, '#b3a58c'],
+  ],
+  WOODS = ['#b5301d', '#1d5a43', '#1d5a43', '#2f7f78', '#6b3a22'],
+  IRONS = ['#f1ede0', '#2f6b55', '#8ec2ac', '#f1ede0', '#a5452c'],
+  ROOFS = ['#2c2a2c', '#2c2a2c', '#353234', '#8f3d27', '#2f5f50'],
+  CLOTHS = ['#f4efe2', '#c93a2b', '#2f5f9e', '#e7b23c', '#7fb7c4', '#e58a86', '#3d6b4c'];
+// 很多小零件併成一個形狀；c 是頂點顏色
+const weld = (list) => {
+    const P = [],
+      N = [],
+      U = [],
+      K = [],
+      k = new T.Color();
+    for (const [g0, c] of list) {
+      const g = g0.index ? g0.toNonIndexed() : g0;
+      P.push(...g.attributes.position.array);
+      N.push(...g.attributes.normal.array);
+      U.push(...g.attributes.uv.array);
+      k.set(c || '#fff');
+      for (let i = 0; i < g.attributes.position.count; i++) K.push(k.r, k.g, k.b);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+    g.setAttribute('color', new T.Float32BufferAttribute(K, 3));
+    return g;
+  },
+  rod = (a, b, t) => {
+    const p = new T.Vector3(...a),
+      d = new T.Vector3(...b).sub(p),
+      l = d.length();
+    return new T.BoxGeometry(t, l, t)
+      .applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.divideScalar(l)))
+      .translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  };
+// 外凸鐵窗四種花樣，+x 朝馬路。實際大小 0.62 × 1.55 × 1.66，再縮成 1×1×1
+const cage = (kind) => {
+  const X = 0.31,
+    Y = 0.775,
+    Z = 0.83,
+    L = [],
+    b = (a, c, t = 0.022) => L.push([rod(a, c, t)]),
+    front = (y0, z0, y1, z1, t) => b([X, y0, z0], [X, y1, z1], t),
+    hoop = (y, z, r, t = 0.012) => L.push([new T.TorusGeometry(r, t, 4, 14).rotateY(Math.PI / 2).translate(X, y, z)]);
+  for (const e of [-1, 1]) {
+    front(-Y, e * Z, Y, e * Z, 0.036);
+    front(e * Y, -Z, e * Y, Z, 0.036);
+    for (const y of [-Y, -0.26, 0.26, Y]) b([-X, y, e * Z], [X, y, e * Z]);
+    b([0, -Y, e * Z], [0, Y, e * Z]);
+  }
+  for (let i = 1; i < 6; i++) b([-X, -Y, -Z + i * 0.277], [X, -Y, -Z + i * 0.277]);
+  if (kind == 0) {
+    // 海棠花：兩朵四瓣花，上下配直條
+    for (const z of [-0.415, 0.415]) {
+      for (const [y, q] of [
+        [0.15, 0],
+        [-0.15, 0],
+        [0, 0.15],
+        [0, -0.15],
+      ])
+        hoop(y, z + q, 0.15, 0.014);
+      hoop(0, z, 0.055, 0.014);
+    }
+    for (const y of [-0.34, 0.34]) front(y, -Z, y, Z);
+    for (let i = 1; i < 8; i++)
+      for (const e of [-1, 1]) front(e * 0.34, -Z + i * 0.2075, e * Y, -Z + i * 0.2075, 0.017);
+  } else if (kind == 1) {
+    // 菱格
+    for (let c = -1.6; c <= 1.61; c += 0.4)
+      for (const e of [-1, 1]) {
+        const y0 = Math.max(-Y, -Z - c),
+          y1 = Math.min(Y, Z - c);
+        if (y1 - y0 > 0.05) front(e * y0, y0 + c, e * y1, y1 + c, 0.02);
+      }
+  } else if (kind == 2) {
+    // 直條配一排圓圈
+    for (let i = 1; i < 10; i++) front(-Y, -Z + i * 0.166, 0.42, -Z + i * 0.166, 0.018);
+    front(0.42, -Z, 0.42, Z);
+    front(-0.2, -Z, -0.2, Z);
+    for (let i = 0; i < 5; i++) hoop(0.6, -Z + 0.166 + i * 0.332, 0.15);
+  } else {
+    // 山形紋
+    for (let i = 0; i < 4; i++) {
+      const z = -Z + 0.2075 + i * 0.415;
+      for (const y of [-0.62, -0.2, 0.22]) for (const e of [-1, 1]) front(y + 0.36, z, y, z + e * 0.2075, 0.018);
+      front(-Y, z, Y, z, 0.018);
+    }
+    front(0.58, -Z, 0.58, Z);
+  }
+  return weld(L).scale(1 / 0.62, 1 / 1.55, 1 / 1.66);
+};
+const lanternG = () => {
+  // 紅燈籠：有稜的圓鼓形，黑邊金穗。原點在吊點，半徑約 1
+  const n = 12,
+    pt = [
+      [0.42, -0.2],
+      [0.82, -0.42],
+      [1, -0.9],
+      [0.82, -1.38],
+      [0.42, -1.6],
+    ],
+    g = new T.LatheGeometry(pt.map(([r, y]) => new T.Vector2(r, y)).reverse(), n);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const k = ((i / pt.length) | 0) % 2 ? 0.93 : 1.03;
+    p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
+  }
+  g.computeVertexNormals();
+  const cap = (r, y, h, c) => [new T.CylinderGeometry(r, r, h, 10).translate(0, y, 0), c];
+  return weld([
+    [g, '#ffffff'],
+    cap(0.44, -0.16, 0.12, '#3a2216'),
+    cap(0.44, -1.64, 0.12, '#3a2216'),
+    [new T.ConeGeometry(0.16, 0.75, 6).translate(0, -2.05, 0), '#e8b040'],
+    [new T.BoxGeometry(0.05, 0.2, 0.05).translate(0, 0, 0), '#3a2216'],
+  ]);
+};
+// 木欄杆：長 1（沿 z）、高 1，擺放時再拉長
+const railG = () => {
+  const L = [];
+  for (const y of [-0.46, -0.05, 0.46]) L.push([new T.BoxGeometry(0.09, y > 0.4 ? 0.1 : 0.07, 1).translate(0, y, 0)]);
+  for (let i = 0; i <= 14; i++)
+    L.push([new T.BoxGeometry(i % 7 ? 0.04 : 0.1, 0.94, i % 7 ? 0.009 : 0.02).translate(0, 0, (i / 14 - 0.5) * 0.98)]);
+  return weld(L);
+};
+const shirtG = () => {
+  const h = new T.Shape();
+  [
+    [-0.12, 0.5],
+    [-0.5, 0.32],
+    [-0.4, 0.06],
+    [-0.27, 0.13],
+    [-0.27, -0.5],
+    [0.27, -0.5],
+    [0.27, 0.13],
+    [0.4, 0.06],
+    [0.5, 0.32],
+    [0.12, 0.5],
+    [0, 0.42],
+  ].forEach(([x, y], i) => (i ? h.lineTo(x, y) : h.moveTo(x, y)));
+  return new T.ShapeGeometry(h).rotateY(Math.PI / 2);
+};
+const gableG = () => {
+  const h = new T.Shape();
+  h.moveTo(-0.5, 0);
+  h.lineTo(0.5, 0);
+  h.lineTo(0, 1);
+  return new T.ExtrudeGeometry(h, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+};
+const roofT = tex(
+    128,
+    128,
+    (g) => {
+      g.fillStyle = '#e4e1de';
+      g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 900; i++) {
+        g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '60,55,55'},${R(0.25)})`;
+        g.fillRect(R(128), R(128), R(5, 1), R(3, 1));
+      }
+      for (let y = 0; y < 128; y += 32) {
+        g.fillStyle = 'rgba(20,16,16,.65)';
+        g.fillRect(0, y, 128, 3);
+        g.fillStyle = 'rgba(255,255,255,.5)';
+        g.fillRect(0, y + 3, 128, 2);
+      }
+    },
+    true,
+  ),
+  curtainT = tex(256, 64, (g) => {
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, 256, 64);
+    g.fillStyle = 'rgba(0,0,0,.22)';
+    g.fillRect(0, 0, 256, 7);
+    for (let i = 0; i < 5; i++) {
+      const x = i * 51.2;
+      g.fillStyle = 'rgba(0,0,0,.55)';
+      if (i) g.fillRect(x - 1.5, 12, 3, 52);
+      const l = g.createLinearGradient(x, 0, x + 51, 0);
+      l.addColorStop(0, 'rgba(0,0,0,.2)');
+      l.addColorStop(0.4, 'rgba(0,0,0,0)');
+      l.addColorStop(1, 'rgba(0,0,0,.16)');
+      g.fillStyle = l;
+      g.fillRect(x, 0, 51, 64);
+    }
+  });
+// 老牆：材質編號藏在顏色的紅色裡（紅 + 編號 × 4）
+const townM = new T.MeshStandardMaterial({ color: '#fff', roughness: 0.88 });
+townM.onBeforeCompile = (q) => {
+  q.vertexShader = q.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 wP;varying vec3 wN;varying vec2 wL;')
+    .replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nmat4 iw=modelMatrix*instanceMatrix;wP=(iw*vec4(position,1.)).xyz;wN=abs(normalize(mat3(iw)*normal));wL=vec2(position.y+.5,length(instanceMatrix[1].xyz));',
+    );
+  q.fragmentShader = q.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+varying vec3 wP;varying vec3 wN;varying vec2 wL;
+float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}`,
+    )
+    .replace(
+      '#include <color_fragment>',
+      `float kd=floor(vColor.r*.25+.01);vec3 cc=vec3(vColor.r-kd*4.,vColor.gb);
+vec2 u=wN.y>.7?wP.xz:wN.x>.7?wP.zy:wP.xy;float far=smoothstep(14.,48.,vViewPosition.z);
+float n1=vn(u*vec2(.9,.7)),n2=vn(u*7.);
+if(kd<.5){cc*=.86+.2*n1+.06*n2;float pe=smoothstep(.70,.78,vn(u*.75+9.)*.75+n2*.25);cc=mix(cc,vec3(.36,.2,.15),pe*.7);}
+else if(kd<1.5){vec2 b=u*vec2(4.2,12.);b.x+=step(1.,mod(b.y,2.))*.5;vec2 f=fract(b);float m=step(.05,f.x)*step(.13,f.y);cc=mix(cc*1.25+.06,cc*(.72+.55*h2(floor(b))),mix(m,.88,far));}
+else if(kd<2.5){float g=mix(h2(floor(u*55.)),.5,far);cc*=.78+.36*g;vec2 f=fract(u*vec2(.55,1.1));cc*=mix(1.,.72,(1.-step(.018,f.x)*step(.03,f.y))*(1.-far*.6));}
+else if(kd<3.5){vec2 b=u*5.,f=fract(b);float m=smoothstep(.02,.1,min(f.x,1.-f.x))*smoothstep(.02,.1,min(f.y,1.-f.y));cc=mix(cc*.55,cc*(.9+.16*h2(floor(b))),mix(m,.88,far));}
+else{vec2 b=u*vec2(1.7,3.1);b.x+=h2(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float m=smoothstep(0.,.07,min(f.x,1.-f.x))*smoothstep(0.,.12,min(f.y,1.-f.y));cc*=mix(.42,.74+.5*h2(floor(b)),m)*(.88+.24*n2);}
+float up=wL.x*wL.y;
+cc*=1.-.3*smoothstep(.45,.8,vn(vec2(u.x*2.6,u.y*.16)))*smoothstep(0.,3.,up)*step(wN.y,.7);
+cc=mix(cc,cc*vec3(.42,.5,.36),(1.-smoothstep(0.,1.5,up))*.65*step(wN.y,.7));
+diffuseColor.rgb*=cc;`,
+    );
+};
+const TOWNKIT = () => ({
+  tw: [new T.BoxGeometry(), townM],
+  gable: [gableG(), townM],
+  roof: [new T.BoxGeometry(), mat('#fff', { map: roofT, roughness: 0.8 })],
+  cage0: [cage(0), mat('#fff', { roughness: 0.6 })],
+  cage1: [cage(1), mat('#fff', { roughness: 0.6 })],
+  cage2: [cage(2), mat('#fff', { roughness: 0.6 })],
+  cage3: [cage(3), mat('#fff', { roughness: 0.6 })],
+  rail: [railG(), mat('#fff', { roughness: 0.65 })],
+  redlan: [lanternG(), mat('#fff', { vertexColors: true, roughness: 0.45, emissive: '#5a0a04' })],
+  noren: [new T.BoxGeometry().rotateY(0), mat('#fff', { map: curtainT, roughness: 0.95 })],
+  shirt: [shirtG(), mat('#fff', { side: T.DoubleSide, roughness: 0.95 })],
+});
+const lantern = (x, y, z, r = 0.24, c = '#e0301c') => put0('redlan', x, y, z, r, r, r, c, Q(6));
+
+// 一間街屋。sd 哪一側、s 起點、w 寬、lead 上坡那面牆是否露出來（路口轉角、小巷旁）
+function oldHouse(sd, s, w, i, no, lead) {
+  const z = -(s + w / 2),
+    y = height(s + w),
+    y1 = Math.max(y + 3.3, height(s) + 2.95), // 騎樓上緣
+    F = i % 3 == 1 ? 3 : 2,
+    H = F * 2.85 + 0.25,
+    // 二樓往馬路凸出的程度；坡頂起跳後那十幾公尺不凸出，騰空靠邊時才不會穿進房子
+    X = inTown(s)[0] + 13 > s ? 10.1 : [8.7, 9.5, 8.7, 10.1][(i * 7) % 4],
+    out = sd > 0 ? Math.PI : 0,
+    [kind, col] = FACES[(i * 4 + (sd > 0 ? 3 : 0)) % FACES.length],
+    wood = WOODS[(i * 3 + (sd > 0 ? 1 : 0)) % WOODS.length],
+    iron = IRONS[(i * 2 + (sd > 0 ? 1 : 0)) % IRONS.length],
+    W = (x0, x1, yy, h, zz, d, c, k) => put0('tw', (sd * (x0 + x1)) / 2, yy, zz, x1 - x0, h, d, [c, k]),
+    tea = i % 4 == 2; // 茶樓：整排木窗加欄杆
+  // 樓上、樓下後半、柱子、二樓樓板
+  W(X, 19, y1 + H / 2, H, z, w - 0.1, col, kind);
+  W(12.2, 19, (y1 + y) / 2 - 1.5, y1 - y + 3, z, w - 0.1, '#8d8375', STONE);
+  for (const e of [-1, 1]) W(10.22, 10.68, (y + y1) / 2 - 1, y1 - y + 2, z + e * (w / 2 - 0.27), 0.46, '#a3988a', WASH);
+  put0('trim', sd * (X + 0.9), y1 - 0.06, z, 1.9, 0.2, w, '#5b3a26');
+  put0('trim', sd * (X - 0.05), y1 + 0.08, z, 0.22, 0.3, w, tea ? wood : '#d8cfbd');
+  if (X < 10)
+    for (const e of [-1, 0, 1])
+      // 撐住二樓的斜木
+      put0(
+        'trim',
+        sd * (X + 10.3) * 0.5,
+        y1 - 0.5,
+        z + e * (w / 2 - 0.27),
+        Math.hypot(10.3 - X, 0.8),
+        0.12,
+        0.12,
+        '#5b3a26',
+        0,
+        0,
+        -sd * Math.atan2(0.8, 10.3 - X),
+      );
+  // 店面、布簾、招牌
+  Q() < 0.8
+    ? put0(i % 2 ? 'shop' : 'shopb', sd * 12.18, y + 1.5, z, 0.1, 2.7, w - 1.2, '#fff')
+    : put0('shut', sd * 12.18, y + 1.5, z, 0.1, 2.7, w - 1.2, '#6f9a8c');
+  put0('trim', sd * 12.1, y + 3.1, z, 0.2, 0.5, w - 0.6, wood);
+  if (Q() < 0.7)
+    put0(
+      'noren',
+      sd * 10.1,
+      y1 - 0.5,
+      z,
+      0.03,
+      0.62,
+      w - 1.1,
+      ['#9e2b20', '#24476b', '#e9dfc6', '#3a6650'][(Q() * 4) | 0],
+      out,
+    );
+  put0('fas', sd * (X - 0.2), y1 + 0.1, z, 0.1, 0.66, Math.min(3.6, w * 0.7), no);
+  // 樓上的窗
+  for (let f = 0; f < F; f++) {
+    const wy = y1 + f * 2.85 + 1.62,
+      n = w > 4.4 ? 2 : 1;
+    if (tea) {
+      for (let k = 0; k < 3; k++) {
+        const wz = z + (k - 1) * w * 0.3;
+        put0('frame', sd * (X - 0.03), wy, wz, 0.16, 1.9, w * 0.29, wood, out);
+        put0(k == 1 ? 'glow' : 'glass', sd * (X - 0.08), wy, wz, 0.14, 1.7, w * 0.26);
+      }
+      put0('trim', sd * (X - 0.45), wy - 1.32, z, 0.95, 0.12, w - 0.2, '#5b3a26');
+      put0('rail', sd * (X - 0.86), wy - 0.86, z, 0.9, 0.82, w - 0.25, wood);
+      const rz = -sd * 0.0 + sd * 0.35;
+      put0('roof', sd * (X - 0.5), wy + 1.2, z, 1.25, 0.07, w - 0.05, '#2c2a2c', 0, 0, rz);
+      for (let k = 0; k < 5; k++) lantern(sd * (X - 0.78), wy + 0.92, z + (k - 2) * w * 0.19, 0.2);
+      continue;
+    }
+    for (let k = 0; k < n; k++) {
+      const wz = z + (n > 1 ? (k - 0.5) * w * 0.47 : 0),
+        ww = 1.5;
+      put0('frame', sd * (X - 0.03), wy, wz, 0.16, 1.6, ww + 0.22, wood, out);
+      put0(Q() < 0.3 ? 'glow' : 'glass', sd * (X - 0.08), wy, wz, 0.14, 1.4, ww);
+      const r = Q();
+      if (r < 0.82) {
+        put0('cage' + ((i + f) % 4), sd * (X - 0.42), wy - 0.05, wz, 0.62, 1.55, ww + 0.16, iron, out);
+        if (r < 0.5)
+          for (let q = 0; q < 3; q++) {
+            // 鐵窗裡的盆栽
+            const pz = wz + (q - 1) * 0.45;
+            put0('pot', sd * (X - 0.42), wy - 0.66, pz, 0.24, 0.24, 0.24, '#a8512f');
+            put0(
+              q == 1 ? 'flow' : 'leaf',
+              sd * (X - 0.42),
+              wy - 0.38,
+              pz,
+              0.3,
+              0.32,
+              0.3,
+              q == 1 ? '#c8455c' : '#4f7a35',
+            );
+          }
+        else if (r < 0.72)
+          for (let q = 0; q < 3; q++)
+            put0(
+              'shirt',
+              sd * (X - 0.8),
+              wy - 0.1,
+              wz + (q - 1) * 0.5,
+              1,
+              0.72,
+              0.46,
+              CLOTHS[(Q() * 7) | 0],
+              Q(0.25, -0.25),
+            );
+        put0('roof', sd * (X - 0.45), wy + 0.86, wz, 0.95, 0.05, ww + 0.4, ROOFS[3 + ((i + k) % 2)], 0, 0, sd * 0.3);
+      } else put0('ac', sd * (X - 0.3), wy - 1.02, wz, 0.5, 0.5, 0.8, '#e6e2d6', out);
+    }
+  }
+  if (kind != BRICK && !tea) put0('maj', sd * (X - 0.02), y1 + 0.52, z, 0.1, 0.42, w - 0.2);
+  // 斜屋頂：油毛氈或鐵皮
+  const top = y1 + H,
+    half = (19 - X) / 2,
+    rise = half * 0.26,
+    a = Math.atan(0.26),
+    rc = ROOFS[(i * 3 + (sd > 0 ? 1 : 0)) % ROOFS.length];
+  put0('gable', sd * (X + half), top, z, half * 2, rise, w - 0.1, [col, kind]);
+  for (const e of [-1, 1])
+    put0(
+      'roof',
+      sd * (X + half + e * (half / 2 + 0.22)),
+      top + rise / 2 - 0.02,
+      z,
+      (half + 0.6) / Math.cos(a),
+      0.12,
+      w + 0.1,
+      rc,
+      0,
+      0,
+      -sd * e * a,
+    );
+  if (i % 3 == 0) put0('tank', sd * (X + 2.6), top + 1.5, z + w * 0.2, 0.75, 1.6, 0.75);
+  // 屋簷下的燈籠、直招
+  if (i % 3 != 2)
+    for (let k = 0, n = Math.floor(w / 0.95); k < n; k++)
+      lantern(sd * (X - 0.02), y1 - 0.12, z + (k - (n - 1) / 2) * 0.95, 0.2);
+  if (i % 3 != 1) put0('sign', sd * (X - (tea ? 1.5 : 1.25)), y1 + 1.75, z + w / 2 - 0.3, 0.72, 2.3, 0.1, no, sd, 0, X);
+  // 上坡那面牆朝著鏡頭：加窗和橫招
+  const zu = z + w / 2 - 0.05;
+  if (lead) {
+    for (let f = 0; f < F; f++)
+      for (const x of [X + 1.4, X + 4.2]) {
+        const wy = y1 + f * 2.85 + 1.62;
+        put0('frame', sd * x, wy, zu + 0.03, 0.16, 1.6, 1.72, wood, -Math.PI / 2);
+        put0('glass', sd * x, wy, zu + 0.08, 1.5, 1.4, 0.14);
+        if (lead == 1 || f)
+          put0('cage' + ((i + f) % 4), sd * x, wy - 0.05, zu + 0.42, 0.62, 1.55, 1.66, iron, -Math.PI / 2);
+      }
+    if (lead == 1) put0('fas', sd * (X + 1.9), y1 + 0.12, zu + 0.2, 3.2, 0.66, 0.1, no);
+    for (let k = 0; k < (lead == 1 ? 4 : 0); k++) lantern(sd * (X + 0.5 + k * 0.95), y1 - 0.35, zu + 0.35, 0.22);
+  }
+  // 路邊：機車、盆栽
+  if (Q() < 0.3)
+    moto(
+      sd * 11.3,
+      height(-z) + 0.16,
+      z,
+      ['#c9503c', '#4f7f8f', '#e0d9c8', '#3f7a5c'][(Q() * 4) | 0],
+      sd * Q(1.45, 0.9),
+    );
+  else
+    for (let k = 0; k < 4; k++) {
+      const pz = z + (k - 1.5) * 0.62,
+        py = height(-pz) + 0.16;
+      put0('pot', sd * 11.6, py + 0.22, pz, 0.36, 0.46, 0.36, k % 2 ? '#a8512f' : '#3f6f78');
+      put0(k == 2 ? 'flow' : 'leaf', sd * 11.6, py + 0.78, pz, 0.46, 0.6, 0.46, k == 2 ? '#d0506a' : '#4f7a35');
+    }
+}
+// 街屋之間往上的窄石階，盡頭是一面磚牆，看不到後面
+function oldLane(sd, s, w) {
+  const z = -(s + w / 2),
+    y = height(s + w / 2) + 0.16,
+    n = 22,
+    run = 0.31,
+    up = 0.17;
+  for (let k = 0; k < n; k++)
+    put0('tw', sd * (10.5 + (k + 0.5) * run), y + (k + 1) * up - 1.2, z, run + 0.02, 2.4, w, [
+      k % 2 ? '#8f887c' : '#a19a8d',
+      STONE,
+    ]);
+  const x1 = 10.5 + n * run,
+    yt = y + n * up;
+  put0('tw', sd * (x1 + 0.6), yt + 1.2, z, 1.2, 5.4, w, ['#9c4330', BRICK]);
+  put0('trim', sd * (x1 - 0.04), yt + 1.05, z, 0.12, 2.1, 1.1, '#b5301d');
+  put0('roof', sd * (x1 + 0.2), yt + 4.0, z, 2.4, 0.12, w + 0.1, '#2c2a2c', 0, 0, sd * 0.24);
+  // 靠上坡一側的扶手
+  const len = Math.hypot(n * run, n * up);
+  for (const h of [0.55, 0.95])
+    put0(
+      'trim',
+      sd * (10.5 + (n * run) / 2),
+      y + (n * up) / 2 + h,
+      z - w / 2 + 0.25,
+      len,
+      0.06,
+      0.06,
+      '#2f6b55',
+      0,
+      0,
+      sd * Math.atan2(up, run),
+    );
+  for (let k = 0; k <= 5; k++)
+    put0(
+      'trim',
+      sd * (10.5 + (k / 5) * n * run),
+      y + (k / 5) * n * up + 0.48,
+      z - w / 2 + 0.25,
+      0.06,
+      0.98,
+      0.06,
+      '#2f6b55',
+    );
+  for (let k = 0; k < 7; k++) {
+    const px = 11 + k * 0.93,
+      py = y + Math.ceil((px - 10.5) / run) * up;
+    put0('pot', sd * px, py + 0.2, z + w / 2 - 0.35, 0.34, 0.42, 0.34, k % 2 ? '#a8512f' : '#3f6f78');
+    put0(
+      k % 3 == 1 ? 'flow' : 'leaf',
+      sd * px,
+      py + 0.7,
+      z + w / 2 - 0.35,
+      0.44,
+      0.55,
+      0.44,
+      k % 3 == 1 ? '#d0506a' : '#4f7a35',
+    );
+  }
+  // 巷口的木門架，掛一排燈籠
+  for (const e of [-1, 1]) put0('trim', sd * 10.35, y + 1.9, z + e * (w / 2 - 0.12), 0.2, 4.2, 0.2, '#8f2a1c');
+  put0('trim', sd * 10.35, y + 3.85, z, 0.24, 0.24, w + 0.5, '#8f2a1c');
+  put0('roof', sd * 10.35, y + 4.15, z, 1.1, 0.1, w + 0.7, '#2c2a2c');
+  for (let k = 0; k < 4; k++) lantern(sd * 10.35, y + 3.72, z + (k - 1.5) * 0.72, 0.22);
+}
+// 一段老街的一側，回傳用到第幾個店名
+function oldBlock(sd, [a, b], no) {
+  let s = a + 0.6,
+    i = 0,
+    lead = 1; // 1 路口轉角、2 小巷旁、0 被隔壁擋住
+  const lane = sd < 0 ? 4 : 2; // 第幾間之後開小巷，長的路段每九間一條
+  while (s < b - 0.5) {
+    if (i % 9 == lane && !lead && b - s > 12) {
+      oldLane(sd, s, 3);
+      s += 3;
+      lead = 2;
+    }
+    const left = b - s,
+      w = left < 8 ? (left > 6 ? left / 2 : left) : Q(5.4, 4.3);
+    oldHouse(sd, s, w, no, no++, lead);
+    s += w;
+    i++;
+    lead = 0;
+  }
+  return no;
+}
+// 橫過馬路的燈籠串
+function oldStrings(wires) {
+  for (const [a, b] of TOWN)
+    for (let s = a + 9; s < b - 3; s += b - a > 60 ? 16 : 11) {
+      const y = height(s) + 7.1,
+        n = 13,
+        f = (q) => [-8.7 + 17.4 * q, y - Math.sin(Math.PI * q) * 1.15, -s];
+      for (let k = 0; k < n; k++) {
+        wires.push(...f(k / n), ...f((k + 1) / n));
+        const p = f((k + 0.5) / n);
+        lantern(p[0], p[1] + 0.02, p[2], 0.3);
+      }
+    }
+}
+
 // ===== src/js/05-road.js =====
 /* ---------- 路面與山坡 ---------- */
 function strip(xs, ys, m, rep, s0, s1, sh = true) {
@@ -1357,11 +2038,145 @@ const pave = tex(
   },
   true,
 );
+// 老街：石板收邊、水溝蓋、一階一階往下的石階
+const slabT = tex(
+  256,
+  256,
+  (g, w) => {
+    g.fillStyle = '#5f5a52';
+    g.fillRect(0, 0, w, w);
+    for (let y = 0; y < 4; y++)
+      for (let x = -1; x < 3; x++) {
+        const v = R(178, 138) | 0,
+          x0 = x * 96 + (y % 2) * 46;
+        g.fillStyle = `rgb(${v},${v - 7},${v - 18})`;
+        g.fillRect(x0 + 2, y * 64 + 2, 92, 60);
+        g.fillStyle = 'rgba(255,250,235,.16)';
+        g.fillRect(x0 + 2, y * 64 + 2, 92, 3);
+      }
+    for (let i = 0; i < 5000; i++) {
+      g.fillStyle = `rgba(${R() < 0.5 ? '255,250,235' : '50,48,40'},${R(0.2)})`;
+      g.fillRect(R(w), R(w), 2, 2);
+    }
+  },
+  true,
+);
+const slabM = mat('#fff', { map: slabT, roughness: 0.92 }),
+  stairM = mat('#fff', { map: slabT, roughness: 0.92, vertexColors: true }),
+  kerbM = mat('#fff', { map: kerb }),
+  paveM = mat('#b5aca5', { map: pave }),
+  drainM = mat('#fff', {
+    roughness: 0.6,
+    map: tex(
+      64,
+      64,
+      (g) => {
+        g.fillStyle = '#77736b';
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = '#23211f';
+        for (let y = 4; y < 64; y += 12) g.fillRect(8, y, 48, 6);
+      },
+      true,
+    ),
+  });
+function stairs(x0, x1, s0, s1) {
+  const d = 0.5, // 一階半公尺，和原本的斜面最多差 8 公分，車輪不會陷下去
+    p = [],
+    n = [],
+    u = [],
+    c = [],
+    // k0、k1：前緣、後緣的明暗。每階靠裡面暗、邊緣亮，從上坡看下去才分得出階梯
+    quad = (v, nx, ny, nz, uv, k0 = 0.8, k1 = 0.8) => {
+      for (const k of [0, 1, 2, 1, 3, 2]) {
+        p.push(...v[k]);
+        n.push(nx, ny, nz);
+        u.push(...uv[k]);
+        const q = k < 2 ? k0 : k1;
+        c.push(q, q, q);
+      }
+    },
+    L = Math.min(x0, x1),
+    M = Math.max(x0, x1),
+    top = (s) => height(s + d / 2) + 0.16;
+  for (let s = s0; s < s1 - 0.01; s += d) {
+    const y = top(s),
+      yn = s + d < s1 - 0.01 ? top(s + d) : height(s1) + 0.16,
+      e = s + d;
+    quad(
+      [
+        [L, y, -s],
+        [M, y, -s],
+        [L, y, -e],
+        [M, y, -e],
+      ],
+      0,
+      1,
+      0,
+      [
+        [L / 3, s / 2],
+        [M / 3, s / 2],
+        [L / 3, e / 2],
+        [M / 3, e / 2],
+      ],
+      0.42,
+      1.12,
+    );
+    quad(
+      [
+        [L, y, -e],
+        [M, y, -e],
+        [L, yn, -e],
+        [M, yn, -e],
+      ],
+      0,
+      0,
+      -1,
+      [
+        [L / 3, 0],
+        [M / 3, 0],
+        [L / 3, 0.08],
+        [M / 3, 0.08],
+      ],
+    );
+    // 靠馬路的側面
+    const x = L > 0 ? L : M,
+      sg = L > 0 ? -1 : 1,
+      q = [
+        [x, y, -s],
+        [x, y, -e],
+        [x, height(s) - 0.02, -s],
+        [x, height(e) - 0.02, -e],
+      ];
+    if (sg > 0) q.reverse();
+    quad(q, sg, 0, 0, [
+      [s / 3, 0.1],
+      [e / 3, 0.1],
+      [s / 3, 0],
+      [e / 3, 0],
+    ]);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(u, 2));
+  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+  const o = new T.Mesh(g, stairM);
+  o.receiveShadow = true;
+  scene.add(o);
+}
 for (const s of [-1, 1]) {
-  const a = s < 0 ? [-7.38, -7.2] : [7.2, 7.38];
-  strip(a, [0.16, 0.16], mat('#fff', { map: kerb }), 2, -177, 187);
-  strip(s < 0 ? [-7.2, -7.199] : [7.199, 7.2], s < 0 ? [0.16, 0] : [0, 0.16], mat('#fff', { map: kerb }), 2, -177, 187);
-  strip(s < 0 ? [-12.4, -7.38] : [7.38, 12.4], [0.16, 0.16], mat('#b5aca5', { map: pave }), 3, -177, 187);
+  const ab = (x, y) => (s < 0 ? [-y, -x] : [x, y]);
+  for (const [s0, s1, town] of spans(-177, 187)) {
+    if (town) {
+      stairs(s * 7.2, s * 12.4, s0, s1);
+      strip(ab(6.78, 7.21), [0.016, 0.016], slabM, 2, s0, s1);
+      for (let q = s0 + 5; q < s1 - 3; q += 9) strip(ab(6.8, 7.18), [0.03, 0.03], drainM, 0.5, q, q + 1);
+      continue;
+    }
+    strip(ab(7.2, 7.38), [0.16, 0.16], kerbM, 2, s0, s1);
+    strip(s < 0 ? [-7.2, -7.199] : [7.199, 7.2], s < 0 ? [0.16, 0] : [0, 0.16], kerbM, 2, s0, s1);
+    strip(ab(7.38, 12.4), [0.16, 0.16], paveM, 3, s0, s1);
+  }
   const xs = [12.4, 19.2, 33.2, 63.2, 133.2],
     ys = [0.1, 1.5, 9, 22, 34];
   s < 0
@@ -1420,7 +2235,7 @@ const sandT = tex(
 /* ---------- 街景：所有重複零件都合併成一次繪製 ---------- */
 const walls = [],
   scoots = [],
-  TINY = /^(grille|leaf|flow|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
+  TINY = /^(cage\d|grille|leaf|flow|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
   tiny = [],
   lotMesh = {}, // 各種零件的 InstancedMesh，28 會換成 Blender 模型
   lots = {},
@@ -1442,7 +2257,6 @@ const walls = [],
       rz,
     ]);
 const cube = new T.BoxGeometry(),
-  PAL = ['#f1e6d2', '#ecc9b8', '#bfd6cc', '#f0dcae', '#cfcae0', '#f3ede2', '#b9d0de', '#e2bf9c', '#d79f8a'],
   TIN = ['#38383b', '#8f4433', '#3f5f52', '#38383b'];
 const SIGNS = [
     '進發五金行',
@@ -1485,112 +2299,9 @@ const SIGNS = [
     ['tin', '#a8503f', '#f0e6d0'],
   ];
 let shopNo = 0; // 同一間店的橫招、直招用同一個店名，隔壁一定不同
-const inCross = (a, b) => CROSS.some(([p, q]) => b > p && a < q);
 for (const sd of [-1, 1]) {
   shopNo = sd < 0 ? 0 : 12; // 對面的店也錯開
-  let s = -174,
-    i = 0;
-  while (s < 178) {
-    const w = Q(7, 5);
-    const c = CROSS.find(([p, q]) => s + w > p && s < q);
-    if (c) {
-      s = c[1] + 0.6;
-      continue;
-    }
-    const mid = s + w / 2,
-      y = height(s + w),
-      F = 2 + ((Q() * 3) | 0),
-      H = F * 3 + 0.3,
-      col = PAL[(Q() * 9) | 0],
-      fx = sd * 7,
-      out = sd > 0 ? Math.PI : 0, // 讓零件正面朝馬路
-      z = -mid,
-      g0 = height(s),
-      y1 = Math.max(y + 3.2, g0 + 2.7),
-      no = shopNo++;
-    i++;
-    put('body', sd * 11.4, y1 + H / 2, z, 8.8, H, w - 0.12, col);
-    put('body', sd * 12.4, (y1 + y) / 2 - 2, z, 6.8, y1 - y + 4, w - 0.12, '#94897c');
-    put('trim', fx, y1 + 0.05, z, 0.3, 0.28, w, '#e3ddd1');
-    put('trim', fx, y1 + H, z, 0.3, 0.3, w, '#e3ddd1');
-    for (const e of [-1, 1])
-      put('body', sd * 7.25, (y + y1) / 2 - 1, z + e * (w / 2 - 0.3), 0.48, y1 - y + 2, 0.48, '#d8d2c6');
-    if (i % 3) put('meter', sd * 6.95, y1 - 1.35, z + w / 2 - 0.3, 1, 1, 1, '#fff', out);
-    Q() < 0.6
-      ? put(i % 2 ? 'shop' : 'shopb', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, Q() < 0.5 ? '#fff' : '#cbb896')
-      : put('shut', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, '#a9a59e');
-    const balcs = []; // 有陽台的樓層高度，直招要避開
-    for (let f = 0; f < F; f++) {
-      const wy = y1 + f * 3 + 1.75,
-        n = w > 6 ? 2 : Q() < 0.5 ? 1 : 2;
-      for (let k = 0; k < n; k++) {
-        const wz = z + (n > 1 ? (k - 0.5) * w * 0.46 : 0),
-          ww = n > 1 ? 1.5 : 2.6;
-        put('frame', fx - sd * 0.03, wy, wz, 0.16, 1.6, ww + 0.22, '#2f5b4c', out);
-        put(Q() < 0.36 ? 'glow' : 'glass', fx - sd * 0.08, wy, wz, 0.14, 1.4, ww);
-        const r = Q();
-        if (r < 0.4) put('grille', fx - sd * 0.42, wy - 0.05, wz, 0.62, 1.55, ww + 0.16, '#fff', out);
-        else if (r < 0.6) {
-          put('ac', fx - sd * 0.32, wy - 1.02, wz, 0.5, 0.5, 0.8, '#d8d5cd', out);
-        } else if (r < 0.8)
-          put('awn', fx - sd * 0.5, wy + 0.95, wz, 1, 0.06, ww + 0.4, TIN[(Q() * 4) | 0], 0, 0, sd * 0.4);
-      }
-      if (Q() < 0.28) {
-        balcs.push(y1 + f * 3 + 0.5);
-        put('balc', fx - sd * 0.5, y1 + f * 3 + 0.35, z, 1, 0.7, w - 0.5, '#cdc6b9', out);
-        for (let k = 0; k < 4; k++) {
-          const pick = (Q() * 3) | 0;
-          put(
-            pick == 2 ? 'flow' : 'leaf',
-            fx - sd * 0.8,
-            y1 + f * 3 + 0.85,
-            z + (k - 1.5) * w * 0.2,
-            0.32,
-            0.34,
-            0.36,
-            ['#6f8258', '#586d49', '#b98a90'][pick],
-          );
-        }
-      }
-    }
-    const top = y1 + H;
-    if (Q() < 0.55) {
-      put('body', sd * 11.8, top + 1.1, z, 6, 2.2, w - 0.8, '#c6c0b6');
-      put('tin', sd * 11.6, top + 2.45, z, 7.4, 0.12, w - 0.1, TIN[(Q() * 4) | 0], 0, 0, -sd * 0.13);
-    } else {
-      put('tank', sd * 9.4, top + 1.5, z, 0.75, 1.6, 0.75);
-      put('trim', sd * 9.4, top + 0.45, z, 1.1, 0.7, 1.1, '#9a8f8a');
-    }
-    if (Q() < 0.42 && Q() >= 0) {
-      const sy = y1 + 1.9 + Q(1.6),
-        far = balcs.some((b) => Math.abs(b - sy) < 1.75); // 擋到陽台就往外掛
-      put('sign', sd * (far ? 5.71 : 6.35), sy, z + w / 2 - 0.4, far ? 0.62 : 0.8, 2.2, 0.1, no, sd, 0);
-    }
-    if (i % 2) put('maj', fx - sd * 0.02, y1 + 0.46, z, 0.1, 0.46, w - 0.2);
-    if (Q() < 0.5 && Q() >= 0) put('fas', fx - sd * 0.2, y1 + 0.08, z, 0.1, 0.62, Math.min(3.4, w * 0.62), no);
-    if (Q() < 0.5) put('awn', sd * 6.6, y1 - 0.35, z, 1.7, 0.07, w - 0.5, TIN[(Q() * 4) | 0], 0, 0, sd * 0.28);
-    if (Q() < 0.3) {
-      const n = Q() < 0.5 ? 1 : 2 + ((Q() * 2) | 0),
-        z0 = z - (n - 1) * 0.42,
-        an = sd * Q(1.45, 0.75);
-      for (let k = 0; k < n; k++) {
-        const sz = z0 + k * 0.84;
-        moto(
-          sd * 9.35,
-          height(-sz) + 0.16,
-          sz,
-          ['#d9d4c9', '#566a7c', '#8d4a42', '#3d4146', '#a99a78', '#6f8a7c', '#b98a6a', '#8a7f95'][(Q() * 8) | 0],
-          an + Q(0.14, -0.14),
-        );
-      }
-    }
-    if (Q() < 0.5)
-      for (let k = 0; k < 3; k++) {
-        put('pot', sd * 8.2, y + 0.4, z + (k - 1) * 0.7, 0.3, 0.42, 0.3, '#94604c');
-        put('leaf', sd * 8.2, y + 0.95, z + (k - 1) * 0.7, 0.42, 0.55, 0.42, '#607549');
-      }
-    s += w;
-  }
+  for (const t of TOWN) shopNo = oldBlock(sd, t, shopNo); // 街屋在 04b
 }
 function moto(x, y, z, c, r) {
   scoots.push(-z);
@@ -1656,17 +2367,7 @@ for (const sd of [-1, 1]) {
     prev = t;
   }
 }
-for (const s of [80]) {
-  const y = height(s) + 6.6;
-  for (let k = 0; k < 12; k++) {
-    const f = (q) => [-10 + 20 * q, y - Math.sin(Math.PI * q) * 1.1, -s];
-    wires.push(...f(k / 12), ...f((k + 1) / 12));
-    if (k) {
-      const p = f(k / 12);
-      put0('lamp', p[0], p[1] - 0.35, p[2], 0.3, 0.34, 0.3);
-    }
-  }
-}
+oldStrings(wires);
 {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(wires, 3));
@@ -1760,8 +2461,10 @@ for (const [a, b] of JUNC) {
           y = height(e < 0 ? a : b),
           fz = z + e * 4,
           cx = sd * (x + w / 2),
-          col = PAL[(Q() * 9) | 0];
-        put('body', cx, y + H / 2 - 1, z, w - 0.1, H + 2, 8, col);
+          [kind, col] = FACES[(Q() * FACES.length) | 0],
+          wood = WOODS[(Q() * WOODS.length) | 0];
+        put('tw', cx, y + H / 2 - 1, z, w - 0.1, H + 2, 8, [col, kind]);
+        put('roof', cx, y + H + 0.25, z, w + 0.1, 0.14, 8.8, ROOFS[(Q() * ROOFS.length) | 0]);
         put('trim', cx, y + 3.1, fz, w, 0.25, 0.3, '#e3ddd1');
         put('trim', cx, y + H, fz, w, 0.25, 0.3, '#e3ddd1');
         put(
@@ -1778,7 +2481,7 @@ for (const [a, b] of JUNC) {
         for (let f = 0; f < F; f++)
           for (const q of [-0.24, 0.24]) {
             const wy = y + 4.9 + f * 3;
-            put('trim', cx + q * w, wy, fz + e * 0.03, 1.6, 1.6, 0.14, '#2f5b4c');
+            put('trim', cx + q * w, wy, fz + e * 0.03, 1.6, 1.6, 0.14, wood);
             put(Q() < 0.35 ? 'glow' : 'glass', cx + q * w, wy, fz + e * 0.07, 1.36, 1.36, 0.14);
           }
         if (Q() < 0.6)
@@ -2308,6 +3011,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     return g;
   })(),
   KIT = {
+    ...TOWNKIT(),
     maj: [cube, mat('#fff', { map: majT, roughness: 0.25 })],
     mbody: [mbG, mat('#fff', { roughness: 0.3, metalness: 0.1 })],
     mseat: [new RB(1, 1, 1, 3, 0.24), mat('#fff', { roughness: 0.5 })],
@@ -2486,7 +3190,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
   for (const k in lots) {
     const kn = k.split('|')[0];
     if (kn != 'fas' && kn != 'sign') continue;
-    for (const [x, y, z, a, b, d, no, dx, dz] of lots[k]) {
+    for (const [x, y, z, a, b, d, no, dx, dz, wx] of lots[k]) {
       const n = no % 24,
         vert = kn == 'sign',
         kind = style(n)[0],
@@ -2515,7 +3219,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
           const q = [0.045, 0.045, 0.045],
             c = [x, y + e * b, z];
           if (dx) {
-            const l = 10.2 - Math.abs(x) - a / 2 + 0.05;
+            const l = (wx || 10.2) - Math.abs(x) - a / 2 + 0.05;
             q[0] = l;
             c[0] += dx * (a / 2 + l / 2);
           } else {
@@ -2549,11 +3253,13 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     L.forEach(([x, y, z, a, b, d, cc, ry, rx, rz], i) => {
       e.set(rx, ry, rz);
       o.setMatrixAt(i, M.compose(new T.Vector3(x, y, z), q.setFromEuler(e), new T.Vector3(a, b, d)));
-      o.setColorAt(i, c.set(cc));
+      c.set(Array.isArray(cc) ? cc[0] : cc);
+      if (Array.isArray(cc)) c.r += cc[1] * 4; // 老牆的材質編號
+      o.setColorAt(i, c);
     });
     o.castShadow =
-      !/zebra|glow|lamp|shop|shut|rock|maj|hub|tree|mseat|glass|fas|sign/.test(kn) &&
-      !(MOB && /grille|trim|leaf|tree|ac$|^frame$|^util$|^flow$|^tank$/.test(kn)); // 手機：小東西不投影，省下來讓影子每格更新
+      !/zebra|glow|lamp|redlan|shirt|noren|shop|shut|rock|maj|hub|tree|mseat|glass|fas|sign/.test(kn) &&
+      !(MOB && /grille|cage|rail|trim|leaf|tree|ac$|^frame$|^util$|^flow$|^tank$/.test(kn)); // 手機：小東西不投影，省下來讓影子每格更新
     o.receiveShadow = !/lamp|glow/.test(kn);
     o.computeBoundingSphere();
     (lotMesh[kn] ??= []).push(o);
@@ -5803,6 +6509,26 @@ function synth(A, dest) {
       part(1568, t + 0.08, 0.7, 0.2, [1, 1.5, 2.01]);
       part(2093, t + 0.2, 0.9, 0.2, [1, 1.5, 2.01]);
     },
+    // 完美開張：小號、鞭炮、歡呼
+    party(t = A.currentTime) {
+      [392, 523, 659].forEach((f, i) => tone(f, t + i * 0.13, 0.13, 0.26, { w: 'sawtooth', lp: 2400, a: 0.012 }));
+      for (const f of [523, 659, 784, 1047]) {
+        tone(f, t + 0.42, 0.24, 0.15, { w: 'sawtooth', lp: 2600, a: 0.012 });
+        tone(f, t + 0.76, 1.3, 0.16, { w: 'sawtooth', lp: 2600, a: 0.015 });
+      }
+      part(2093, t + 0.76, 1.6, 0.18, [1, 1.5, 2.01]);
+      for (let i = 0; i < 54; i++) {
+        const q = t + 0.9 + i * 0.05 + r(0, 0.03);
+        hiss(q, 0.035, r(0.14, 0.34), r(1100, 3600), 0.7);
+        if (i % 3 == 0) tone(r(130, 190), q, 0.05, 0.2, { to: 60 });
+      }
+      for (const [f, v] of [
+        [850, 0.2],
+        [1500, 0.13],
+        [2600, 0.06],
+      ])
+        hiss(t + 0.5, 2.6, v, f, 1.3, { a: 0.5 });
+    },
     sad(t = A.currentTime) {
       [392, 370, 349, 294].forEach((f, i) => tone(f, t + i * 0.24, i > 2 ? 0.7 : 0.22, 0.2, { w: 'triangle' }));
     },
@@ -6555,7 +7281,7 @@ const wake = () => {
     }
     if (!(mute && quiet) && AC.state != 'running') AC.resume();
   },
-  KEEP = new Set(['bite', 'halt', 'drop', 'screech', 'skid', 'toot', 'horn', 'beep', 'bus', 'giggle']),
+  KEEP = new Set(['bite', 'halt', 'drop', 'screech', 'skid', 'toot', 'horn', 'beep', 'bus', 'giggle', 'party']),
   sfx = (n, ...a) => {
     if (KEEP.has(n) && snd && !mute && AC.state == 'running') {
       try {
@@ -10032,9 +10758,10 @@ function finale() {
     S.cut = 1;
     for (let q = 0; q < Math.min(12, S.n); q++)
       if (snd && AC && !mute) sfx('tick', q, AC.currentTime + 0.25 + q * 0.085);
-    pop(S.n == items.length ? '完美開張！' : S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
+    if (S.n == items.length) celebrate(order);
+    else pop(S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
   }
-  if (S.fin == 2 && t > 4.6) bill();
+  if (S.fin == 2 && t > (S.party ? 7 : 4.6)) bill(); // 完美開張多留一點時間慶祝;
   if (S.fin == 1 && !S.n) {
     const k = clamp((S.t - S.f0) / 4, 0, 1),
       e = 1 - (1 - k) ** 2,
@@ -10123,8 +10850,128 @@ function bill() {
       : sum > best
         ? '新紀錄！'
         : `最高紀錄 $${best}`;
+  $('#bill').classList.toggle('all', n == items.length);
+  if (S.party) {
+    $('#win').className = 'up';
+    cannon(calm ? 0 : 35);
+  }
   $('#bill').hidden = false;
+  // 直拿時大字貼著收據上緣，不蓋到店名
+  if (S.party && innerWidth <= 600)
+    $('#win').style.top = Math.max(8, $('#bill').offsetTop - $('#win b').offsetHeight - 6) + 'px';
   $('#again').focus({ preventScroll: true });
+}
+
+// ===== src/js/26b-celebrate.js =====
+/* ---------- 完美開張：30 件全到的慶祝 ---------- */
+// S.party 是開始的時間；紙花畫在最上層的畫布，蓋得過收據，重來時自動收掉
+const fest = $('#fest'),
+  fx = fest.getContext('2d'),
+  bits = [],
+  GALA = ['#e0301c', '#ffc23d', '#fff3cf', '#1fa85a', '#f07a2e', '#3fa7dc'];
+let rain = 0;
+const paper = (x, y, vx, vy, spark) =>
+    bits.length < 260 &&
+    bits.push({
+      x,
+      y,
+      vx,
+      vy,
+      spark,
+      t: 0,
+      life: spark ? R(1.1, 0.7) : R(5, 3.5),
+      a: R(6.3),
+      va: R(9, -9),
+      w: spark ? R(3.4, 2) : R(11, 6),
+      c: GALA[(R() * GALA.length) | 0],
+    }),
+  // 左右下角的拉炮
+  cannon = (n) => {
+    const h = innerHeight;
+    for (let i = 0; i < n; i++)
+      for (const e of [0, 1])
+        paper(e ? innerWidth : 0, h * 0.8, (e ? -1 : 1) * R(innerWidth * 0.9, 40), -R(h * 1.25, h * 0.5));
+  },
+  firework = () => {
+    const x = innerWidth * R(0.88, 0.12),
+      y = innerHeight * R(0.34, 0.1),
+      n = 30;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283,
+        v = R(210, 150);
+      paper(x, y, Math.cos(a) * v, Math.sin(a) * v, 1);
+    }
+  };
+function celebrate(goods) {
+  S.party = S.t;
+  S.goods = goods.map((o) => [o.mesh, o.mesh.position.y]);
+  S.shots = calm ? [] : [0.5, 1.1, 1.8, 2.5, 3.3, 4.3];
+  fest.width = innerWidth * Math.min(devicePixelRatio, 1.5);
+  fest.height = innerHeight * Math.min(devicePixelRatio, 1.5);
+  fest.hidden = $('#win').hidden = false;
+  $('#win').className = '';
+  $('#win').style.top = '';
+  $('#gauge').hidden = true;
+  cannon(calm ? 12 : 55);
+  sfx('party');
+}
+function party(dt) {
+  if (!S.party) {
+    if (!fest.hidden) {
+      fest.hidden = $('#win').hidden = true;
+      bits.length = 0;
+    }
+    return;
+  }
+  const t = S.t - S.party;
+  // 老闆和架上的貨一起跳
+  if (!calm) {
+    const y = gy(STALL.x, STALL.s) + 0.78;
+    boss.position.y = y + Math.abs(Math.sin(t * 6.5)) * 0.1;
+    S.goods.forEach(([m, y0], i) => (m.position.y = y0 + Math.max(0, Math.sin(t * 7 - i * 0.5)) * 0.09));
+  }
+  if (S.shots[0] < t) {
+    S.shots.shift();
+    firework();
+    for (const e of [-1.7, 1.7]) {
+      v3.set(STALL.x + e, gy(STALL.x, STALL.s) + 1.2, -STALL.s + 0.6);
+      burst(v3.clone(), ['#e0301c', '#ffc23d'], 14, 2.4, { x: 0, z: 0 });
+    }
+  }
+  if (t < 9 && !calm) for (rain += dt * 24; rain > 1; rain--) paper(R(innerWidth), -12, R(30, -30), R(150, 70));
+  const k = fest.width / innerWidth;
+  fx.setTransform(k, 0, 0, k, 0, 0);
+  fx.clearRect(0, 0, innerWidth, innerHeight);
+  for (let i = bits.length; i--;) {
+    const p = bits[i];
+    p.t += dt;
+    if (p.t > p.life || p.y > innerHeight + 20) {
+      bits[i] = bits[bits.length - 1];
+      bits.pop();
+      continue;
+    }
+    const d = Math.exp(-dt * (p.spark ? 1.9 : 1.5));
+    p.vx *= d;
+    p.vy = p.vy * d + (p.spark ? 110 : 230) * dt;
+    p.x += p.vx * dt + (p.spark ? 0 : Math.sin(p.t * 4 + p.a) * 26 * dt);
+    p.y += p.vy * dt;
+    p.a += p.va * dt;
+    fx.globalAlpha = Math.min(1, (p.life - p.t) * 2.5);
+    fx.fillStyle = p.c;
+    if (p.spark) {
+      fx.beginPath();
+      fx.arc(p.x, p.y, p.w, 0, 7);
+      fx.fill();
+    } else {
+      // 紙片翻面：寬度跟著角度變
+      const c = Math.cos(p.a),
+        s = Math.sin(p.a);
+      fx.setTransform(k * c, k * s, -k * s * s, k * c * s, p.x * k, p.y * k);
+      fx.fillRect(-p.w / 2, -p.w * 0.35, p.w, p.w * 0.7);
+      fx.setTransform(k, 0, 0, k, 0, 0);
+    }
+  }
+  fx.globalAlpha = 1;
 }
 
 // ===== src/js/27-camera-controls.js =====
@@ -10198,6 +11045,7 @@ function camera(dt, snap) {
   }
   dome.position.copy(cam.position);
   if (S.mode == 'stop') finale();
+  party(dt);
 }
 function start() {
   wake();
@@ -10552,6 +11400,12 @@ function beach(t) {
         L[0].rotation.z = p * 0.08;
         L[2].rotation.z = -p * 0.08;
       }
+      if (S.party) {
+        // 完美開張：阿嬤舉手，小孩舉雙手一起跳
+        L[3].rotation.set(0, 0, 2.7 + p * 0.2);
+        if (c.fam == 2) L[1].rotation.set(0, 0, 2.7 - p * 0.2);
+        c.m.position.y = calm ? 0 : Math.abs(p) * (c.fam == 2 ? 0.2 : 0.05);
+      } else if (c.fam == 1) c.m.position.y = 0;
     } else {
       c.m.rotation.y = c.face > 0 ? 0 : Math.PI;
       if (c.sit) {

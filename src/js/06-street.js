@@ -1,7 +1,7 @@
 /* ---------- 街景：所有重複零件都合併成一次繪製 ---------- */
 const walls = [],
   scoots = [],
-  TINY = /^(grille|leaf|flow|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
+  TINY = /^(cage\d|grille|leaf|flow|ac|hub|mseat|mbody|wheel|pot|lampw|meter)$/,
   tiny = [],
   lotMesh = {}, // 各種零件的 InstancedMesh，28 會換成 Blender 模型
   lots = {},
@@ -23,7 +23,6 @@ const walls = [],
       rz,
     ]);
 const cube = new T.BoxGeometry(),
-  PAL = ['#f1e6d2', '#ecc9b8', '#bfd6cc', '#f0dcae', '#cfcae0', '#f3ede2', '#b9d0de', '#e2bf9c', '#d79f8a'],
   TIN = ['#38383b', '#8f4433', '#3f5f52', '#38383b'];
 const SIGNS = [
     '進發五金行',
@@ -66,112 +65,9 @@ const SIGNS = [
     ['tin', '#a8503f', '#f0e6d0'],
   ];
 let shopNo = 0; // 同一間店的橫招、直招用同一個店名，隔壁一定不同
-const inCross = (a, b) => CROSS.some(([p, q]) => b > p && a < q);
 for (const sd of [-1, 1]) {
   shopNo = sd < 0 ? 0 : 12; // 對面的店也錯開
-  let s = -174,
-    i = 0;
-  while (s < 178) {
-    const w = Q(7, 5);
-    const c = CROSS.find(([p, q]) => s + w > p && s < q);
-    if (c) {
-      s = c[1] + 0.6;
-      continue;
-    }
-    const mid = s + w / 2,
-      y = height(s + w),
-      F = 2 + ((Q() * 3) | 0),
-      H = F * 3 + 0.3,
-      col = PAL[(Q() * 9) | 0],
-      fx = sd * 7,
-      out = sd > 0 ? Math.PI : 0, // 讓零件正面朝馬路
-      z = -mid,
-      g0 = height(s),
-      y1 = Math.max(y + 3.2, g0 + 2.7),
-      no = shopNo++;
-    i++;
-    put('body', sd * 11.4, y1 + H / 2, z, 8.8, H, w - 0.12, col);
-    put('body', sd * 12.4, (y1 + y) / 2 - 2, z, 6.8, y1 - y + 4, w - 0.12, '#94897c');
-    put('trim', fx, y1 + 0.05, z, 0.3, 0.28, w, '#e3ddd1');
-    put('trim', fx, y1 + H, z, 0.3, 0.3, w, '#e3ddd1');
-    for (const e of [-1, 1])
-      put('body', sd * 7.25, (y + y1) / 2 - 1, z + e * (w / 2 - 0.3), 0.48, y1 - y + 2, 0.48, '#d8d2c6');
-    if (i % 3) put('meter', sd * 6.95, y1 - 1.35, z + w / 2 - 0.3, 1, 1, 1, '#fff', out);
-    Q() < 0.6
-      ? put(i % 2 ? 'shop' : 'shopb', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, Q() < 0.5 ? '#fff' : '#cbb896')
-      : put('shut', sd * 8.98, y + 1.5, z, 0.1, 2.7, w - 1.4, '#a9a59e');
-    const balcs = []; // 有陽台的樓層高度，直招要避開
-    for (let f = 0; f < F; f++) {
-      const wy = y1 + f * 3 + 1.75,
-        n = w > 6 ? 2 : Q() < 0.5 ? 1 : 2;
-      for (let k = 0; k < n; k++) {
-        const wz = z + (n > 1 ? (k - 0.5) * w * 0.46 : 0),
-          ww = n > 1 ? 1.5 : 2.6;
-        put('frame', fx - sd * 0.03, wy, wz, 0.16, 1.6, ww + 0.22, '#2f5b4c', out);
-        put(Q() < 0.36 ? 'glow' : 'glass', fx - sd * 0.08, wy, wz, 0.14, 1.4, ww);
-        const r = Q();
-        if (r < 0.4) put('grille', fx - sd * 0.42, wy - 0.05, wz, 0.62, 1.55, ww + 0.16, '#fff', out);
-        else if (r < 0.6) {
-          put('ac', fx - sd * 0.32, wy - 1.02, wz, 0.5, 0.5, 0.8, '#d8d5cd', out);
-        } else if (r < 0.8)
-          put('awn', fx - sd * 0.5, wy + 0.95, wz, 1, 0.06, ww + 0.4, TIN[(Q() * 4) | 0], 0, 0, sd * 0.4);
-      }
-      if (Q() < 0.28) {
-        balcs.push(y1 + f * 3 + 0.5);
-        put('balc', fx - sd * 0.5, y1 + f * 3 + 0.35, z, 1, 0.7, w - 0.5, '#cdc6b9', out);
-        for (let k = 0; k < 4; k++) {
-          const pick = (Q() * 3) | 0;
-          put(
-            pick == 2 ? 'flow' : 'leaf',
-            fx - sd * 0.8,
-            y1 + f * 3 + 0.85,
-            z + (k - 1.5) * w * 0.2,
-            0.32,
-            0.34,
-            0.36,
-            ['#6f8258', '#586d49', '#b98a90'][pick],
-          );
-        }
-      }
-    }
-    const top = y1 + H;
-    if (Q() < 0.55) {
-      put('body', sd * 11.8, top + 1.1, z, 6, 2.2, w - 0.8, '#c6c0b6');
-      put('tin', sd * 11.6, top + 2.45, z, 7.4, 0.12, w - 0.1, TIN[(Q() * 4) | 0], 0, 0, -sd * 0.13);
-    } else {
-      put('tank', sd * 9.4, top + 1.5, z, 0.75, 1.6, 0.75);
-      put('trim', sd * 9.4, top + 0.45, z, 1.1, 0.7, 1.1, '#9a8f8a');
-    }
-    if (Q() < 0.42 && Q() >= 0) {
-      const sy = y1 + 1.9 + Q(1.6),
-        far = balcs.some((b) => Math.abs(b - sy) < 1.75); // 擋到陽台就往外掛
-      put('sign', sd * (far ? 5.71 : 6.35), sy, z + w / 2 - 0.4, far ? 0.62 : 0.8, 2.2, 0.1, no, sd, 0);
-    }
-    if (i % 2) put('maj', fx - sd * 0.02, y1 + 0.46, z, 0.1, 0.46, w - 0.2);
-    if (Q() < 0.5 && Q() >= 0) put('fas', fx - sd * 0.2, y1 + 0.08, z, 0.1, 0.62, Math.min(3.4, w * 0.62), no);
-    if (Q() < 0.5) put('awn', sd * 6.6, y1 - 0.35, z, 1.7, 0.07, w - 0.5, TIN[(Q() * 4) | 0], 0, 0, sd * 0.28);
-    if (Q() < 0.3) {
-      const n = Q() < 0.5 ? 1 : 2 + ((Q() * 2) | 0),
-        z0 = z - (n - 1) * 0.42,
-        an = sd * Q(1.45, 0.75);
-      for (let k = 0; k < n; k++) {
-        const sz = z0 + k * 0.84;
-        moto(
-          sd * 9.35,
-          height(-sz) + 0.16,
-          sz,
-          ['#d9d4c9', '#566a7c', '#8d4a42', '#3d4146', '#a99a78', '#6f8a7c', '#b98a6a', '#8a7f95'][(Q() * 8) | 0],
-          an + Q(0.14, -0.14),
-        );
-      }
-    }
-    if (Q() < 0.5)
-      for (let k = 0; k < 3; k++) {
-        put('pot', sd * 8.2, y + 0.4, z + (k - 1) * 0.7, 0.3, 0.42, 0.3, '#94604c');
-        put('leaf', sd * 8.2, y + 0.95, z + (k - 1) * 0.7, 0.42, 0.55, 0.42, '#607549');
-      }
-    s += w;
-  }
+  for (const t of TOWN) shopNo = oldBlock(sd, t, shopNo); // 街屋在 04b
 }
 function moto(x, y, z, c, r) {
   scoots.push(-z);
@@ -237,17 +133,7 @@ for (const sd of [-1, 1]) {
     prev = t;
   }
 }
-for (const s of [80]) {
-  const y = height(s) + 6.6;
-  for (let k = 0; k < 12; k++) {
-    const f = (q) => [-10 + 20 * q, y - Math.sin(Math.PI * q) * 1.1, -s];
-    wires.push(...f(k / 12), ...f((k + 1) / 12));
-    if (k) {
-      const p = f(k / 12);
-      put0('lamp', p[0], p[1] - 0.35, p[2], 0.3, 0.34, 0.3);
-    }
-  }
-}
+oldStrings(wires);
 {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(wires, 3));
@@ -341,8 +227,10 @@ for (const [a, b] of JUNC) {
           y = height(e < 0 ? a : b),
           fz = z + e * 4,
           cx = sd * (x + w / 2),
-          col = PAL[(Q() * 9) | 0];
-        put('body', cx, y + H / 2 - 1, z, w - 0.1, H + 2, 8, col);
+          [kind, col] = FACES[(Q() * FACES.length) | 0],
+          wood = WOODS[(Q() * WOODS.length) | 0];
+        put('tw', cx, y + H / 2 - 1, z, w - 0.1, H + 2, 8, [col, kind]);
+        put('roof', cx, y + H + 0.25, z, w + 0.1, 0.14, 8.8, ROOFS[(Q() * ROOFS.length) | 0]);
         put('trim', cx, y + 3.1, fz, w, 0.25, 0.3, '#e3ddd1');
         put('trim', cx, y + H, fz, w, 0.25, 0.3, '#e3ddd1');
         put(
@@ -359,7 +247,7 @@ for (const [a, b] of JUNC) {
         for (let f = 0; f < F; f++)
           for (const q of [-0.24, 0.24]) {
             const wy = y + 4.9 + f * 3;
-            put('trim', cx + q * w, wy, fz + e * 0.03, 1.6, 1.6, 0.14, '#2f5b4c');
+            put('trim', cx + q * w, wy, fz + e * 0.03, 1.6, 1.6, 0.14, wood);
             put(Q() < 0.35 ? 'glow' : 'glass', cx + q * w, wy, fz + e * 0.07, 1.36, 1.36, 0.14);
           }
         if (Q() < 0.6)
@@ -889,6 +777,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     return g;
   })(),
   KIT = {
+    ...TOWNKIT(),
     maj: [cube, mat('#fff', { map: majT, roughness: 0.25 })],
     mbody: [mbG, mat('#fff', { roughness: 0.3, metalness: 0.1 })],
     mseat: [new RB(1, 1, 1, 3, 0.24), mat('#fff', { roughness: 0.5 })],
@@ -1067,7 +956,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
   for (const k in lots) {
     const kn = k.split('|')[0];
     if (kn != 'fas' && kn != 'sign') continue;
-    for (const [x, y, z, a, b, d, no, dx, dz] of lots[k]) {
+    for (const [x, y, z, a, b, d, no, dx, dz, wx] of lots[k]) {
       const n = no % 24,
         vert = kn == 'sign',
         kind = style(n)[0],
@@ -1096,7 +985,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
           const q = [0.045, 0.045, 0.045],
             c = [x, y + e * b, z];
           if (dx) {
-            const l = 10.2 - Math.abs(x) - a / 2 + 0.05;
+            const l = (wx || 10.2) - Math.abs(x) - a / 2 + 0.05;
             q[0] = l;
             c[0] += dx * (a / 2 + l / 2);
           } else {
@@ -1130,11 +1019,13 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     L.forEach(([x, y, z, a, b, d, cc, ry, rx, rz], i) => {
       e.set(rx, ry, rz);
       o.setMatrixAt(i, M.compose(new T.Vector3(x, y, z), q.setFromEuler(e), new T.Vector3(a, b, d)));
-      o.setColorAt(i, c.set(cc));
+      c.set(Array.isArray(cc) ? cc[0] : cc);
+      if (Array.isArray(cc)) c.r += cc[1] * 4; // 老牆的材質編號
+      o.setColorAt(i, c);
     });
     o.castShadow =
-      !/zebra|glow|lamp|shop|shut|rock|maj|hub|tree|mseat|glass|fas|sign/.test(kn) &&
-      !(MOB && /grille|trim|leaf|tree|ac$|^frame$|^util$|^flow$|^tank$/.test(kn)); // 手機：小東西不投影，省下來讓影子每格更新
+      !/zebra|glow|lamp|redlan|shirt|noren|shop|shut|rock|maj|hub|tree|mseat|glass|fas|sign/.test(kn) &&
+      !(MOB && /grille|cage|rail|trim|leaf|tree|ac$|^frame$|^util$|^flow$|^tank$/.test(kn)); // 手機：小東西不投影，省下來讓影子每格更新
     o.receiveShadow = !/lamp|glow/.test(kn);
     o.computeBoundingSphere();
     (lotMesh[kn] ??= []).push(o);

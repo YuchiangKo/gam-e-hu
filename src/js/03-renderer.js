@@ -1,6 +1,7 @@
 /* ---------- 基本 ---------- */
+// 出圖前的調整：陰影裡的紅、綠、木頭色保留濃度，偏藍的壓淡；明暗對比拉開一點
 T.ShaderChunk.tonemapping_fragment +=
-  '\n{vec3 c=clamp(gl_FragColor.rgb,0.,1.);float g=dot(c,vec3(.25,.65,.1));c=max(vec3(0.),mix(vec3(g),c,mix(.62,1.1,smoothstep(.0,.3,g))));vec3 p=sqrt(c);p=mix(p,p*p*(3.-2.*p),1.);c=p*p*mix(vec3(.985,1.,1.02),vec3(1.025,1.,.965),smoothstep(.02,.55,g));gl_FragColor.rgb=c;}';
+  '\n{vec3 c=clamp(gl_FragColor.rgb,0.,1.);float g=dot(c,vec3(.25,.65,.1)),b=smoothstep(.0,.3,g);c=max(vec3(0.),mix(vec3(g),c,mix(.98,1.2,b)*mix(mix(.51,1.,b),1.,smoothstep(-.01,.03,c.r-c.b))));vec3 p=sqrt(c);p=clamp(mix(p,p*p*(3.-2.*p),1.12),0.,1.);c=p*p*mix(vec3(.985,1.,1.02),vec3(1.025,1.,.965),smoothstep(.02,.55,g));gl_FragColor.rgb=c;}';
 const ren = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 document.body.prepend(ren.domElement);
 ren.toneMapping = T.AgXToneMapping;
@@ -8,7 +9,7 @@ ren.toneMappingExposure = EXPO;
 ren.shadowMap.enabled = true;
 ren.shadowMap.type = MOB ? T.PCFShadowMap : T.PCFSoftShadowMap;
 const scene = new T.Scene();
-scene.fog = new T.Fog('#d3dde0', 40, 860);
+scene.fog = new T.Fog('#c3dae6', 60, 860);
 const cam = new T.PerspectiveCamera(58, 1, 0.1, 1400);
 const SUN = new T.Vector3(-0.5, 0.3, -0.8).normalize(),
   KEY = new T.Vector3(0.33, 0.62, 0.4).normalize();

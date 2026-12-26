@@ -3,6 +3,8 @@
   --red: #b5483c;
   --paper: #f8f2e6;
   --ink: #2a221c;
+  --sky: #bedbe9; /* 畫面頂端天空的顏色，手機狀態列後面會露出來 */
+  --top: env(safe-area-inset-top, 0px);
 }
 * {
   box-sizing: border-box;
@@ -16,7 +18,7 @@ body {
 }
 body {
   margin: 0;
-  background: #8fd0f5;
+  background: var(--sky);
   color: #fff;
   font:
     500 16px/1.5 'Noto Sans TC',
@@ -37,7 +39,7 @@ canvas {
 }
 .hud {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px) * 0.6);
   text-shadow: 0 1px 8px #0009;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
@@ -57,7 +59,7 @@ canvas {
 #fps {
   position: fixed;
   left: 12px;
-  top: 10px;
+  top: calc(10px + var(--top));
   font-size: 13px;
   text-shadow: 0 1px 4px #000a;
   pointer-events: none;
@@ -108,7 +110,7 @@ h1 {
   position: fixed;
   left: 0;
   right: 0;
-  top: 5%;
+  top: calc(5% + var(--top));
   text-align: center;
   font-size: clamp(44px, 8vw, 80px);
   font-weight: 900;
@@ -217,7 +219,7 @@ button:focus-visible {
   position: fixed;
   left: 0;
   right: 0;
-  top: 11%;
+  top: calc(11% + var(--top));
   text-align: center;
   font:
     900 clamp(38px, 6vw, 64px)/1 'Chiron GoRound TC',
@@ -272,7 +274,7 @@ button:focus-visible {
 }
 #ctl {
   position: fixed;
-  top: 12px;
+  top: calc(12px + var(--top));
   right: 12px;
   display: flex;
   gap: 8px;
@@ -553,9 +555,9 @@ button:focus-visible {
   #bill {
     right: 16px;
     top: auto;
-    bottom: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px) * 0.6);
     transform: none;
-    max-height: 92dvh;
+    max-height: calc(92dvh - var(--top));
     padding: 14px 18px 18px;
   }
   #bill .shop {
@@ -766,7 +768,7 @@ button:focus-visible {
 #gauge {
   position: fixed;
   left: 50%;
-  top: 11%;
+  top: calc(11% + var(--top));
   width: min(680px, 88vw);
   transform: translateX(-50%);
   text-align: center;
@@ -839,6 +841,139 @@ body:has(#gauge:not([hidden])) #hint {
   #gauge i {
     top: -13px;
     height: 46px;
+  }
+}
+/* 畫面頂端淡淡接到狀態列的顏色，看不出接縫 */
+#vig::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+  background: linear-gradient(var(--sky), transparent);
+}
+/* 暫停時狀態列一起變暗 */
+body:has(#pause:not([hidden])) {
+  background: linear-gradient(rgba(28, 30, 38, 0.55), rgba(28, 30, 38, 0.55)), var(--sky);
+  background-color: color-mix(in srgb, var(--sky) 45%, #1c1e26);
+}
+/* 完美開張 */
+#fest,
+#win {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2;
+}
+#fest {
+  z-index: 4;
+}
+#win {
+  left: 0;
+  right: 0;
+  top: calc(15% + var(--top));
+  text-align: center;
+  transition:
+    top 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+    right 0.5s;
+}
+#win b,
+#win span {
+  position: relative;
+  display: block;
+  font-family: 'Chiron GoRound TC', 'Noto Sans TC', sans-serif;
+  font-weight: 900;
+  white-space: nowrap;
+  color: #ffe14d;
+  -webkit-text-stroke: 12px #b32a1a;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 5px 0 #5c1a10);
+}
+#win b {
+  font-size: min(17.5vw, 130px);
+  line-height: 1.15;
+  animation:
+    slam 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both,
+    sway 1.1s 0.6s ease-in-out infinite alternate;
+}
+#win span {
+  margin-top: 6px;
+  font-size: min(6.6vw, 44px);
+  color: #fff;
+  -webkit-text-stroke-width: 8px;
+  animation: slam 0.5s 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+#win i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(170vw, 1100px);
+  aspect-ratio: 1;
+  margin: calc(min(170vw, 1100px) / -2);
+  background: repeating-conic-gradient(#ffd75acc 0 9deg, transparent 9deg 20deg);
+  -webkit-mask: radial-gradient(closest-side, #000 20%, transparent);
+  mask: radial-gradient(closest-side, #000 20%, transparent);
+  animation: rays 16s linear infinite;
+  transition: opacity 0.5s;
+}
+@keyframes slam {
+  from {
+    transform: scale(3) rotate(-10deg);
+    opacity: 0;
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg) scale(1.05);
+  }
+}
+@keyframes rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* 收據出來後，大字移到上方（電腦在左邊） */
+#win.up {
+  right: min(560px, 50vw);
+  top: 24%;
+}
+#win.up b {
+  font-size: min(9vw, 130px);
+}
+#win.up i {
+  opacity: 0;
+}
+#bill.all #end {
+  margin: 2px 0 8px;
+  font:
+    900 34px/1.25 'Chiron GoRound TC',
+    'Noto Sans TC',
+    sans-serif;
+  letter-spacing: 0.08em;
+  color: #c8321f;
+}
+#bill.all strong {
+  color: #c8321f;
+}
+@media (max-width: 600px) {
+  #win.up {
+    right: 0;
+    top: calc(58px + var(--top));
+  }
+  #win.up b {
+    font-size: min(15vw, 8dvh);
+  }
+  #win.up span {
+    display: none;
+  }
+  #bill.all #end {
+    display: none; /* 上面已經有大字 */
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #win * {
+    animation: none !important;
   }
 }
 [hidden] {

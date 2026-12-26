@@ -68,6 +68,7 @@ function camera(dt, snap) {
   }
   dome.position.copy(cam.position);
   if (S.mode == 'stop') finale();
+  party(dt);
 }
 function start() {
   wake();
@@ -422,6 +423,12 @@ function beach(t) {
         L[0].rotation.z = p * 0.08;
         L[2].rotation.z = -p * 0.08;
       }
+      if (S.party) {
+        // 完美開張：阿嬤舉手，小孩舉雙手一起跳
+        L[3].rotation.set(0, 0, 2.7 + p * 0.2);
+        if (c.fam == 2) L[1].rotation.set(0, 0, 2.7 - p * 0.2);
+        c.m.position.y = calm ? 0 : Math.abs(p) * (c.fam == 2 ? 0.2 : 0.05);
+      } else if (c.fam == 1) c.m.position.y = 0;
     } else {
       c.m.rotation.y = c.face > 0 ? 0 : Math.PI;
       if (c.sit) {

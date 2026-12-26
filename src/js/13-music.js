@@ -418,7 +418,7 @@ const wake = () => {
     }
     if (!(mute && quiet) && AC.state != 'running') AC.resume();
   },
-  KEEP = new Set(['bite', 'halt', 'drop', 'screech', 'skid', 'toot', 'horn', 'beep', 'bus', 'giggle']),
+  KEEP = new Set(['bite', 'halt', 'drop', 'screech', 'skid', 'toot', 'horn', 'beep', 'bus', 'giggle', 'party']),
   sfx = (n, ...a) => {
     if (KEEP.has(n) && snd && !mute && AC.state == 'running') {
       try {
