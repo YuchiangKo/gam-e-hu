@@ -23,7 +23,8 @@ c+=vec3(1.,.85,.6)*smoothstep(.9988,.9994,dot(n,sun))*2.;gl_FragColor=vec4(c,1.)
   }),
 );
 scene.add(dome);
-{
+// 環境光。手機記憶體不足時繪圖會被系統重置，重置後要重做一次，不然畫面會變暗
+const ambient = () => {
   const pm = new T.PMREMGenerator(ren),
     es = new T.Scene(),
     d = dome.clone();
@@ -36,7 +37,10 @@ scene.add(dome);
   es.add(gr);
   scene.environment = pm.fromScene(es, 0, 1, 2000).texture;
   scene.environmentIntensity = 0.36;
-}
+  pm.dispose();
+};
+ambient();
+ren.domElement.addEventListener('webglcontextrestored', ambient);
 const sea = new T.Mesh(
   new T.PlaneGeometry(2200, 1400).rotateX(-Math.PI / 2),
   new T.ShaderMaterial({

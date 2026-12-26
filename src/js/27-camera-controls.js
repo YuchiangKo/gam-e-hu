@@ -67,6 +67,7 @@ function camera(dt, snap) {
     for (const [z, o] of tiny) o.visible = z + 36 > q - 6 && (z < q + (MOB ? 70 : 100) || (S.mode != 'run' && z > 170));
   }
   dome.position.copy(cam.position);
+  if (S.sand != (S.sand = S.s > 184)) document.documentElement.classList.toggle('sand', S.sand); // 底部顏色跟著換
   if (S.mode == 'stop') finale();
   party(dt);
 }

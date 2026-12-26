@@ -3,7 +3,8 @@
   --red: #b5483c;
   --paper: #f8f2e6;
   --ink: #2a221c;
-  --sky: #bedbe9; /* 畫面頂端天空的顏色，手機狀態列後面會露出來 */
+  --sky: #bedbe9; /* 畫面頂端天空的顏色 */
+  --ground: #948a85; /* 畫面底端路面的顏色 */
   --top: env(safe-area-inset-top, 0px);
 }
 * {
@@ -18,7 +19,7 @@ body {
 }
 body {
   margin: 0;
-  background: var(--sky);
+  background: var(--ground);
   color: #fff;
   font:
     500 16px/1.5 'Noto Sans TC',
@@ -555,9 +556,9 @@ button:focus-visible {
   #bill {
     right: 16px;
     top: auto;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px) * 0.6);
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px) * 0.6);
     transform: none;
-    max-height: calc(92dvh - var(--top));
+    max-height: calc(100dvh - 34px - var(--top));
     padding: 14px 18px 18px;
   }
   #bill .shop {
@@ -843,18 +844,56 @@ body:has(#gauge:not([hidden])) #hint {
     height: 46px;
   }
 }
-/* 畫面頂端淡淡接到狀態列的顏色，看不出接縫 */
-#vig::before {
+/* 手機瀏覽器的狀態列和網址列會跟著畫面上下緣的底色：上面接天空，下面接路面（到海邊換成沙） */
+#sky,
+#floor {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 14px;
+  pointer-events: none;
+  z-index: 5;
+}
+#sky {
+  top: 0;
+  background-color: var(--sky);
+}
+#floor {
+  bottom: 0;
+  background-color: var(--ground);
+}
+#sky::after,
+#floor::after {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
-  height: 40px;
+  inset: 100% 0 auto;
+  height: 32px;
   background: linear-gradient(var(--sky), transparent);
 }
-/* 暫停時狀態列一起變暗 */
-body:has(#pause:not([hidden])) {
-  background: linear-gradient(rgba(28, 30, 38, 0.55), rgba(28, 30, 38, 0.55)), var(--sky);
-  background-color: color-mix(in srgb, var(--sky) 45%, #1c1e26);
+#floor::after {
+  inset: auto 0 100%;
+  background: linear-gradient(transparent, var(--ground));
+}
+@media (pointer: coarse) {
+  #sky,
+  #floor {
+    display: block;
+  }
+}
+@media (display-mode: standalone) {
+  #sky,
+  #floor {
+    display: none; /* 從主畫面打開時沒有網址列，畫面本來就是滿的 */
+  }
+}
+:root.sand {
+  --ground: #f3dfba;
+}
+/* 暫停時一起變暗 */
+:root:has(#pause:not([hidden])) {
+  --sky: #6c7a83;
+  --ground: #47444a;
 }
 /* 完美開張 */
 #fest,

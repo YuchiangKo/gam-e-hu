@@ -18,7 +18,8 @@
   --red: #b5483c;
   --paper: #f8f2e6;
   --ink: #2a221c;
-  --sky: #bedbe9; /* 畫面頂端天空的顏色，手機狀態列後面會露出來 */
+  --sky: #bedbe9; /* 畫面頂端天空的顏色 */
+  --ground: #948a85; /* 畫面底端路面的顏色 */
   --top: env(safe-area-inset-top, 0px);
 }
 * {
@@ -33,7 +34,7 @@ body {
 }
 body {
   margin: 0;
-  background: var(--sky);
+  background: var(--ground);
   color: #fff;
   font:
     500 16px/1.5 'Noto Sans TC',
@@ -570,9 +571,9 @@ button:focus-visible {
   #bill {
     right: 16px;
     top: auto;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px) * 0.6);
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px) * 0.6);
     transform: none;
-    max-height: calc(92dvh - var(--top));
+    max-height: calc(100dvh - 34px - var(--top));
     padding: 14px 18px 18px;
   }
   #bill .shop {
@@ -858,18 +859,56 @@ body:has(#gauge:not([hidden])) #hint {
     height: 46px;
   }
 }
-/* 畫面頂端淡淡接到狀態列的顏色，看不出接縫 */
-#vig::before {
+/* 手機瀏覽器的狀態列和網址列會跟著畫面上下緣的底色：上面接天空，下面接路面（到海邊換成沙） */
+#sky,
+#floor {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 14px;
+  pointer-events: none;
+  z-index: 5;
+}
+#sky {
+  top: 0;
+  background-color: var(--sky);
+}
+#floor {
+  bottom: 0;
+  background-color: var(--ground);
+}
+#sky::after,
+#floor::after {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
-  height: 40px;
+  inset: 100% 0 auto;
+  height: 32px;
   background: linear-gradient(var(--sky), transparent);
 }
-/* 暫停時狀態列一起變暗 */
-body:has(#pause:not([hidden])) {
-  background: linear-gradient(rgba(28, 30, 38, 0.55), rgba(28, 30, 38, 0.55)), var(--sky);
-  background-color: color-mix(in srgb, var(--sky) 45%, #1c1e26);
+#floor::after {
+  inset: auto 0 100%;
+  background: linear-gradient(transparent, var(--ground));
+}
+@media (pointer: coarse) {
+  #sky,
+  #floor {
+    display: block;
+  }
+}
+@media (display-mode: standalone) {
+  #sky,
+  #floor {
+    display: none; /* 從主畫面打開時沒有網址列，畫面本來就是滿的 */
+  }
+}
+:root.sand {
+  --ground: #f3dfba;
+}
+/* 暫停時一起變暗 */
+:root:has(#pause:not([hidden])) {
+  --sky: #6c7a83;
+  --ground: #47444a;
 }
 /* 完美開張 */
 #fest,
@@ -1003,7 +1042,7 @@ body:has(#pause:not([hidden])) {
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","round":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js","cannon":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
 </head>
 <body>
-<div id="fps"></div><div id="pop" hidden></div><div id="vig"></div><div id="hint"></div><div id="fade"></div><div id="gauge" hidden><span>空白鍵：甩尾！</span><div><u></u><s></s><i></i></div></div>
+<div id="fps"></div><div id="pop" hidden></div><div id="vig"></div><div id="sky"></div><div id="floor"></div><div id="hint"></div><div id="fade"></div><div id="gauge" hidden><span>空白鍵：甩尾！</span><div><u></u><s></s><i></i></div></div>
 <div id="hud" hidden><div class="hud" id="sp"><b>0</b> km/h</div><div id="lost"></div><div id="stick" hidden aria-label="搖桿"><i></i><b>甩尾</b></div><div class="hud" id="lf">車上還有<br><b>30</b> 件</div></div>
 <div id="ctl" class="idle"><button id="bp" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bs" aria-label="音量" aria-pressed="true" aria-expanded="false" aria-controls="vol"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="br" aria-label="重新開始"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4.5h-4.5"/></svg></button><div id="vol" hidden><input type="range" min="0" max="100" step="1" aria-label="音量，拉到底是靜音"></div></div><div id="pause" hidden><h2>暫停</h2><button id="res">繼續</button><button id="re2">重新開始</button><button id="menu2">換難度</button><p id="ph">P 繼續　R 重新開始　M 聲音</p></div>
 
@@ -1285,7 +1324,8 @@ c+=vec3(1.,.85,.6)*smoothstep(.9988,.9994,dot(n,sun))*2.;gl_FragColor=vec4(c,1.)
   }),
 );
 scene.add(dome);
-{
+// 環境光。手機記憶體不足時繪圖會被系統重置，重置後要重做一次，不然畫面會變暗
+const ambient = () => {
   const pm = new T.PMREMGenerator(ren),
     es = new T.Scene(),
     d = dome.clone();
@@ -1298,7 +1338,10 @@ scene.add(dome);
   es.add(gr);
   scene.environment = pm.fromScene(es, 0, 1, 2000).texture;
   scene.environmentIntensity = 0.36;
-}
+  pm.dispose();
+};
+ambient();
+ren.domElement.addEventListener('webglcontextrestored', ambient);
 const sea = new T.Mesh(
   new T.PlaneGeometry(2200, 1400).rotateX(-Math.PI / 2),
   new T.ShaderMaterial({
@@ -5454,9 +5497,44 @@ const shaded = (o) => {
         ([{ GLTFLoader }, { DRACOLoader }]) =>
           new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(cdn + 'libs/draco/gltf/')),
       );
+    // 手機：貼圖縮小並改存成畫布。原尺寸全部約 250 MB，手機會重置繪圖，而且圖片補不回來、整台車變黑
+    const FULL = /^(trike|boss)$/, // 一直在畫面正中間，顏色保留 2048
+      slim = (t, max) => {
+        const i = t.image,
+          k = Math.min(1, max / i.width),
+          c = document.createElement('canvas');
+        c.width = i.width * k;
+        c.height = i.height * k;
+        const g = c.getContext('2d', { willReadFrequently: true }); // 放在一般記憶體，重置後還在
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(i, 0, 0, c.width, c.height);
+        t.image = c;
+        t.needsUpdate = true;
+        i.close?.();
+      };
+    let turn = Promise.resolve(); // 一次只解一個檔，記憶體才不會瞬間衝高
     const load = async (name, side) => {
-      const out = {};
-      (await (await ready).loadAsync(`models/${name}.glb`)).scene.traverse((o) => {
+      const out = {},
+        file = fetch(`models/${name}.glb`).then((r) => {
+          if (!r.ok) throw r.status;
+          return r.arrayBuffer();
+        }),
+        job = turn.then(async () => {
+          const s = (await (await ready).parseAsync(await file, 'models/')).scene;
+          const seen = new Set();
+          if (MOB)
+            s.traverse((o) => {
+              for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
+                const t = o.material?.[k];
+                if (!t || seen.has(t.source)) continue;
+                seen.add(t.source);
+                slim(t, k == 'map' ? (FULL.test(name) ? 2048 : 1024) : 512);
+              }
+            });
+          return s;
+        });
+      turn = job.catch(() => {});
+      (await job).traverse((o) => {
         if (!o.isMesh) return;
         out[o.name] = o;
         const m = o.material;
@@ -11044,6 +11122,7 @@ function camera(dt, snap) {
     for (const [z, o] of tiny) o.visible = z + 36 > q - 6 && (z < q + (MOB ? 70 : 100) || (S.mode != 'run' && z > 170));
   }
   dome.position.copy(cam.position);
+  if (S.sand != (S.sand = S.s > 184)) document.documentElement.classList.toggle('sand', S.sand); // 底部顏色跟著換
   if (S.mode == 'stop') finale();
   party(dt);
 }

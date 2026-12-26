@@ -13,9 +13,44 @@ const shaded = (o) => {
         ([{ GLTFLoader }, { DRACOLoader }]) =>
           new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(cdn + 'libs/draco/gltf/')),
       );
+    // 手機：貼圖縮小並改存成畫布。原尺寸全部約 250 MB，手機會重置繪圖，而且圖片補不回來、整台車變黑
+    const FULL = /^(trike|boss)$/, // 一直在畫面正中間，顏色保留 2048
+      slim = (t, max) => {
+        const i = t.image,
+          k = Math.min(1, max / i.width),
+          c = document.createElement('canvas');
+        c.width = i.width * k;
+        c.height = i.height * k;
+        const g = c.getContext('2d', { willReadFrequently: true }); // 放在一般記憶體，重置後還在
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(i, 0, 0, c.width, c.height);
+        t.image = c;
+        t.needsUpdate = true;
+        i.close?.();
+      };
+    let turn = Promise.resolve(); // 一次只解一個檔，記憶體才不會瞬間衝高
     const load = async (name, side) => {
-      const out = {};
-      (await (await ready).loadAsync(`models/${name}.glb`)).scene.traverse((o) => {
+      const out = {},
+        file = fetch(`models/${name}.glb`).then((r) => {
+          if (!r.ok) throw r.status;
+          return r.arrayBuffer();
+        }),
+        job = turn.then(async () => {
+          const s = (await (await ready).parseAsync(await file, 'models/')).scene;
+          const seen = new Set();
+          if (MOB)
+            s.traverse((o) => {
+              for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
+                const t = o.material?.[k];
+                if (!t || seen.has(t.source)) continue;
+                seen.add(t.source);
+                slim(t, k == 'map' ? (FULL.test(name) ? 2048 : 1024) : 512);
+              }
+            });
+          return s;
+        });
+      turn = job.catch(() => {});
+      (await job).traverse((o) => {
         if (!o.isMesh) return;
         out[o.name] = o;
         const m = o.material;
