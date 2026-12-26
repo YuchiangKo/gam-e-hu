@@ -344,6 +344,10 @@ function jukebox(A, dest) {
     get cur() {
       return cur;
     },
+    // 煞車聲收尾的音：C 大調和 G 大調用 G，F 大調用 F
+    get brake() {
+      return [1568, 1568, 1397][cur];
+    },
   };
 }
 let AC = null,
@@ -515,6 +519,16 @@ function hum() {
     snd.rub.f.setTargetAtTime(430 + vv * 420, t, 0.05);
     snd.groan.g.setTargetAtTime(go * w * (S.q == 2 ? 0.07 : 0.13), t, 0.04);
     for (const [o, k] of snd.groan.os) o.setTargetAtTime((170 + vv * 170) * k, t, 0.05);
+    {
+      // 「嘰——」從高四度往下滑到曲子的音；剛剛好只有短短一聲，失敗會拖長、斷斷續續
+      const p = clamp((S.s - S.brk) / 20, 0, 1),
+        lv = S.q == 2 ? clamp((0.62 - p) * 5, 0, 1) : spin > 0.3 ? 1 : 0.12,
+        f = juke.brake * (4 / 3) ** clamp(1 - p * 1.25, 0, 1);
+      snd.shriek.g.setTargetAtTime(dr * Math.min(1, vv * 3) * lv * (S.q == 2 ? 0.38 : 0.44), t, dr ? 0.025 : 0.04);
+      for (const [o, k] of snd.shriek.os) o.setTargetAtTime(f * k, t, 0.02);
+      snd.shriek.b.setTargetAtTime(f * 1.15, t, 0.02);
+      snd.shriek.nb.setTargetAtTime(f, t, 0.02);
+    }
     if (dr) {
       // 鏈條空轉：車越慢，喀喀聲越稀疏
       if (clickT < t - 0.2) clickT = t + 0.05;
@@ -527,7 +541,7 @@ function hum() {
         creakT = t + (S.q == 2 ? R(0.7, 0.45) : R(0.4, 0.22));
       }
     }
-    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.42, t, dr ? 0.04 : 0.12);
+    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.34, t, dr ? 0.04 : 0.12);
     snd.sand.f.setTargetAtTime(1000 + vv * 1000, t, 0.05);
     snd.grind.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.75, t, 0.04);
   }

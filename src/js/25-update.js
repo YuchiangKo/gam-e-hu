@@ -13,6 +13,7 @@ function drift() {
   const d = Math.abs(S.s - SWEET);
   S.q = d < 1.45 ? 2 : d < 3.4 ? 1 : 0;
   S.brk = S.s;
+  $('#stick').className = 'off';
   S.stop = S.s + 20;
   S.v0 = S.v;
   sfx('bite', S.q);
@@ -178,8 +179,9 @@ function step(dt) {
     if (S.s > 188) skid();
     if (S.s > ASK && !ds) {
       $('#gauge').hidden = false;
+      $('#stick').className = 'go';
       $('#gauge').className = '';
-      if (S.q < 0) $('#gauge span').textContent = MOB ? '點一下：甩尾！' : '空白鍵：甩尾！';
+      if (S.q < 0) $('#gauge span').textContent = MOB ? '點搖桿：甩尾！' : '空白鍵：甩尾！';
       $('#gauge i').style.left = clamp((S.s - ASK) / (LATE - ASK), 0, 1) * 100 + '%';
       if (S.s > LATE) drift();
     }
@@ -410,7 +412,8 @@ function step(dt) {
     thud(S.hit);
   } // 貨落回車斗的那一震 // 接貨輔助：稍微往車斗中間靠
   for (const o of items) if (o.th > 0 && (o.th -= dt) <= 0) o.body.collisionFilterMask = 3;
-  if (run && !S.air && !ds && !(S.ft > 0) && S.s < 184 && (S.nx -= dt) <= 0) {
+  guard();
+  if (run && !S.air && !ds && !(S.ft > 0) && S.s < 184 && (S.nx = !HARD && S.s >= S.plan[0] ? 0 : S.nx - dt) <= 0) {
     S.nx = (HARD ? R(2.4, 1.2) : R(3, 1.5)) * S.loose;
     S.hv += 0.45;
     pop1(R(1, 0.8), 1);
@@ -421,7 +424,12 @@ function step(dt) {
   S.shake *= Math.exp(-4.5 * dt);
   for (const o of items)
     if (o.in) {
-      if (S.mode != 'title' && out(o.body.position) && !S.fin) eject(o);
+      if (S.mode != 'title' && out(o.body.position) && !S.fin) {
+        if (safe(o)) {
+          o.body.position.set(R(0.3, -0.3), 0.7, R(0.5, -0.5));
+          o.body.velocity.setZero();
+        } else eject(o);
+      }
     } else loose(o, dt);
 }
 let lean = 0,

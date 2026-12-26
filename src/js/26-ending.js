@@ -59,7 +59,7 @@ function finale() {
     S.cut = 1;
     for (let q = 0; q < Math.min(12, S.n); q++)
       if (snd && AC && !mute) sfx('tick', q, AC.currentTime + 0.25 + q * 0.085);
-    pop(S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
+    pop(S.n == items.length ? '完美開張！' : S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
   }
   if (S.fin == 2 && t > 4.6) bill();
   if (S.fin == 1 && !S.n) {
@@ -143,7 +143,13 @@ function bill() {
     if (sum > best) localStorage.setItem(HARD ? 'gamadiam-hell' : 'gamadiam', sum);
   } catch {}
   $('#bill strong').textContent = n ? `${n} 件，共 $${sum}` : '0 件送達';
-  $('#end').textContent = !n ? '喝完再回去撿。' : sum > best ? '新紀錄！' : `最高紀錄 $${best}`;
+  $('#end').textContent = !n
+    ? '喝完再回去撿。'
+    : n == items.length
+      ? '完美開張！'
+      : sum > best
+        ? '新紀錄！'
+        : `最高紀錄 $${best}`;
   $('#bill').hidden = false;
   $('#again').focus({ preventScroll: true });
 }

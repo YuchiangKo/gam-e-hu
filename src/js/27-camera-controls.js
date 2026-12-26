@@ -83,8 +83,7 @@ function start() {
   S.air = true;
   S.shake = 0;
   S.open = 1;
-  held.clear();
-  S.steer = 0;
+  letGo();
   $('#title').hidden = $('#bill').hidden = true;
   $('#hud').hidden = false;
   $('#ctl').className = '';
@@ -99,8 +98,7 @@ const pause = (v) => {
       AC?.suspend();
       loud();
     } else if (AC) wake();
-    held.clear();
-    S.steer = 0;
+    letGo();
     if (v) $('#res').focus({ preventScroll: true });
     else document.activeElement?.blur();
   },
@@ -131,6 +129,21 @@ const held = new Map(),
       1,
     );
   },
+  // 手機的虛擬搖桿：左右推，推越多轉越快；到沙灘變成甩尾按鈕
+  stick = $('#stick'),
+  letGo = () => {
+    stick.pid = null;
+    stick.style.setProperty('--x', 0);
+    held.clear();
+    S.steer = 0;
+  },
+  push = (e) => {
+    const b = stick.getBoundingClientRect(),
+      v = clamp((e.clientX - b.left - b.width / 2) / (b.width * 0.36), -1, 1);
+    stick.style.setProperty('--x', v);
+    held.set('stick', Math.abs(v) < 0.12 ? 0 : v);
+    steer();
+  },
   keys = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 addEventListener('keydown', (e) => {
   if (!e.repeat && (e.code == 'KeyP' || e.code == 'Escape')) return pause(!paused);
@@ -158,7 +171,7 @@ addEventListener('blur', () => {
 addEventListener('pointerdown', (e) => {
   if (e.target.closest('#ctl')) return;
   if (!$('#vol').hidden) showVol(false);
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button') || MOB) return;
   if (S.mode == 'run' && S.s >= ASK) return drift();
   held.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1);
   steer();
@@ -168,9 +181,21 @@ for (const n of ['pointerup', 'pointercancel'])
     held.delete(e.pointerId);
     steer();
   });
-if (MOB)
-  $('#how').textContent =
-    '基隆山城，一路下坡到海邊，貨沒綁。按住畫面左邊或右邊移動，可以鑽車縫，也可以騎上人行道。急轉會把貨甩出去。到沙灘點一下畫面甩尾。';
+stick.hidden = !MOB;
+stick.onpointerdown = (e) => {
+  e.preventDefault();
+  if (paused || S.mode != 'run') return;
+  if (stick.className == 'go') return drift();
+  if (stick.pid != null) return;
+  stick.pid = e.pointerId;
+  try {
+    stick.setPointerCapture(e.pointerId);
+  } catch {}
+  push(e);
+};
+stick.onpointermove = (e) => e.pointerId === stick.pid && push(e);
+stick.onpointerup = stick.onpointercancel = stick.onlostpointercapture = (e) => e.pointerId === stick.pid && letGo();
+if (MOB) $('#how span').textContent = '推搖桿幫老闆閃人閃車，到沙灘點一下搖桿，甩尾停好就能開店。';
 $('#go').onclick = () => {
   HARD = false;
   reset();

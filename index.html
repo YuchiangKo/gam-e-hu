@@ -688,6 +688,90 @@ button:focus-visible {
     padding-block: 3px;
   }
 }
+/* 手機的虛擬搖桿 */
+#how {
+  text-wrap: pretty;
+}
+#stick {
+  --x: 0;
+  position: fixed;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  width: min(34vw, 132px);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  border: 3px solid #fff9;
+  border-radius: 50%;
+  background: rgba(32, 34, 42, 0.38);
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+/* 左右兩個小箭頭 */
+#stick::before,
+#stick::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 6px);
+  border: 6px solid transparent;
+}
+#stick::before {
+  left: 2px;
+  border-right-color: #fffd;
+}
+#stick::after {
+  right: 2px;
+  border-left-color: #fffd;
+}
+#stick i {
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  background: #fff3cf;
+  border: 3px solid #a8321f;
+  box-shadow: 0 4px 0 #5c1a10;
+  transform: translateX(calc(var(--x) * 62%));
+}
+#stick b {
+  display: none;
+}
+#stick.off {
+  display: none;
+}
+#stick.go {
+  border-color: #fff3cf;
+  background: #c8321f;
+  box-shadow:
+    0 5px 0 #5c1a10,
+    0 0 0 0 #ffe08acc;
+  animation: ring 0.7s infinite;
+}
+#stick.go:active {
+  transform: translateX(-50%) scale(0.94);
+}
+#stick.go i,
+#stick.go::before,
+#stick.go::after {
+  display: none;
+}
+#stick.go b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font:
+    900 min(10vw, 38px)/1 'Chiron GoRound TC',
+    'Noto Sans TC',
+    sans-serif;
+  color: #fff3cf;
+}
+@keyframes ring {
+  to {
+    box-shadow:
+      0 5px 0 #5c1a10,
+      0 0 0 20px #ffe08a00;
+  }
+}
 /* 甩尾提示：和「叭！」同一種字、同一個位置 */
 #gauge {
   position: fixed;
@@ -780,10 +864,10 @@ body:has(#gauge:not([hidden])) #hint {
 </head>
 <body>
 <div id="fps"></div><div id="pop" hidden></div><div id="vig"></div><div id="hint"></div><div id="fade"></div><div id="gauge" hidden><span>空白鍵：甩尾！</span><div><u></u><s></s><i></i></div></div>
-<div id="hud" hidden><div class="hud" id="sp"><b>0</b> km/h</div><div id="lost"></div><div class="hud" id="lf">車上還有<br><b>30</b> 件</div></div>
+<div id="hud" hidden><div class="hud" id="sp"><b>0</b> km/h</div><div id="lost"></div><div id="stick" hidden aria-label="搖桿"><i></i><b>甩尾</b></div><div class="hud" id="lf">車上還有<br><b>30</b> 件</div></div>
 <div id="ctl" class="idle"><button id="bp" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bs" aria-label="音量" aria-pressed="true" aria-expanded="false" aria-controls="vol"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="br" aria-label="重新開始"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4.5h-4.5"/></svg></button><div id="vol" hidden><input type="range" min="0" max="100" step="1" aria-label="音量，拉到底是靜音"></div></div><div id="pause" hidden><h2>暫停</h2><button id="res">繼續</button><button id="re2">重新開始</button><button id="menu2">換難度</button><p id="ph">P 繼續　R 重新開始　M 聲音</p></div>
 
-<div id="title"><h1>柑會赴？</h1><p class="sub">柑仔店，來得及嗎？</p><p class="cash" hidden>累積現金 <b></b></p><p id="how">基隆山城，一路下坡到海邊，貨沒綁。← → 閃障礙，可以鑽車縫，也可以騎上人行道。急轉會把貨甩出去，到沙灘按空白鍵甩尾。P 暫停，R 重來，M 靜音，喇叭可以調音量。手機按畫面左右兩側，甩尾點一下。</p><div class="lv"><button id="go2"><b>行人地獄</b></button><button id="go"><b>簡單</b></button></div></div>
+<div id="title"><h1>柑會赴？</h1><p class="sub">柑仔店，來得及嗎？</p><p class="cash" hidden>累積現金 <b></b></p><p id="how">「今天海邊開張，30 件貨都上車了，啊就是忘了綁。」<br><span>按 ← → 幫老闆閃人閃車，到沙灘按空白鍵，甩尾停好就能開店。</span></p><div class="lv"><button id="go2"><b>行人地獄</b></button><button id="go"><b>簡單</b></button></div></div>
 <div id="bill" hidden><div class="shop">柑會赴　柑仔店</div><h2>今日開店</h2><div class="meta"><span></span><span></span></div><ul></ul><strong></strong><p id="end"></p><p class="cash">累積現金 <b></b></p><div class="bar"></div><button id="again">再送一次</button><button id="menu" class="alt">換難度</button></div>
 <script type="module">
 // ===== src/js/01-setup.js =====
@@ -5435,6 +5519,57 @@ function synth(A, dest) {
       g.connect(out);
       return { g: g.gain, os };
     })(),
+    // 老腳踏車煞車皮的「嘰——」：音高由 13 依當下的曲子決定
+    shriek: (() => {
+      const g = A.createGain(),
+        am = A.createGain(),
+        b = A.createBiquadFilter(),
+        nb = A.createBiquadFilter(),
+        ng = A.createGain(),
+        n = A.createBufferSource(),
+        lf = A.createBufferSource(),
+        lp = A.createBiquadFilter(),
+        ld = A.createGain(),
+        os = [];
+      g.gain.value = 0;
+      am.gain.value = 0.7;
+      b.type = nb.type = 'bandpass';
+      b.Q.value = 3;
+      nb.Q.value = 14;
+      ng.gain.value = 1.6;
+      n.buffer = lf.buffer = N;
+      n.loop = lf.loop = true;
+      lp.type = 'lowpass';
+      lp.frequency.value = 34; // 煞車皮一黏一滑的抖動
+      ld.gain.value = 5;
+      lf.connect(lp);
+      lp.connect(ld);
+      ld.connect(am.gain);
+      n.connect(nb);
+      nb.connect(ng);
+      ng.connect(am);
+      for (const [k, v, w] of [
+        [1, 0.5, 'sawtooth'],
+        [1.006, 0.35, 'triangle'],
+        [2.01, 0.12, 'triangle'],
+      ]) {
+        const o = A.createOscillator(),
+          q = A.createGain();
+        o.type = w;
+        o.frequency.value = 1568 * k;
+        q.gain.value = v;
+        o.connect(q);
+        q.connect(b);
+        o.start();
+        os.push([o.frequency, k]);
+      }
+      n.start();
+      lf.start();
+      b.connect(am);
+      am.connect(g);
+      g.connect(out);
+      return { g: g.gain, b: b.frequency, nb: nb.frequency, os };
+    })(),
     // 鏈條空轉的一聲「喀」
     click(t, v) {
       tone(r(1350, 1600), t, 0.012, v * 0.5, { w: 'triangle', to: 900, a: 0.001 });
@@ -6343,6 +6478,10 @@ function jukebox(A, dest) {
     get cur() {
       return cur;
     },
+    // 煞車聲收尾的音：C 大調和 G 大調用 G，F 大調用 F
+    get brake() {
+      return [1568, 1568, 1397][cur];
+    },
   };
 }
 let AC = null,
@@ -6514,6 +6653,16 @@ function hum() {
     snd.rub.f.setTargetAtTime(430 + vv * 420, t, 0.05);
     snd.groan.g.setTargetAtTime(go * w * (S.q == 2 ? 0.07 : 0.13), t, 0.04);
     for (const [o, k] of snd.groan.os) o.setTargetAtTime((170 + vv * 170) * k, t, 0.05);
+    {
+      // 「嘰——」從高四度往下滑到曲子的音；剛剛好只有短短一聲，失敗會拖長、斷斷續續
+      const p = clamp((S.s - S.brk) / 20, 0, 1),
+        lv = S.q == 2 ? clamp((0.62 - p) * 5, 0, 1) : spin > 0.3 ? 1 : 0.12,
+        f = juke.brake * (4 / 3) ** clamp(1 - p * 1.25, 0, 1);
+      snd.shriek.g.setTargetAtTime(dr * Math.min(1, vv * 3) * lv * (S.q == 2 ? 0.38 : 0.44), t, dr ? 0.025 : 0.04);
+      for (const [o, k] of snd.shriek.os) o.setTargetAtTime(f * k, t, 0.02);
+      snd.shriek.b.setTargetAtTime(f * 1.15, t, 0.02);
+      snd.shriek.nb.setTargetAtTime(f, t, 0.02);
+    }
     if (dr) {
       // 鏈條空轉：車越慢，喀喀聲越稀疏
       if (clickT < t - 0.2) clickT = t + 0.05;
@@ -6526,7 +6675,7 @@ function hum() {
         creakT = t + (S.q == 2 ? R(0.7, 0.45) : R(0.4, 0.22));
       }
     }
-    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.42, t, dr ? 0.04 : 0.12);
+    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.34, t, dr ? 0.04 : 0.12);
     snd.sand.f.setTargetAtTime(1000 + vv * 1000, t, 0.05);
     snd.grind.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.75, t, 0.04);
   }
@@ -6555,7 +6704,9 @@ const world = new C.World();
 world.solver.iterations = 8;
 world.defaultContactMaterial.friction = 0.34;
 world.defaultContactMaterial.restitution = 0.16;
-const lid = new C.Body({ mass: 0 });
+const lid = new C.Body({ mass: 0 }),
+  // 簡單模式的隱形圍欄：沒撞到東西時，貨不會自己翻出車斗
+  fence = new C.Body({ mass: 0, collisionFilterGroup: 4, collisionFilterMask: 2 });
 {
   const add = (b, x, y, z, px, py, pz) =>
       b.addShape(new C.Box(new C.Vec3(x / 2, y / 2, z / 2)), new C.Vec3(px, py, pz)),
@@ -6565,6 +6716,11 @@ const lid = new C.Body({ mass: 0 });
   for (const s of [-1, 1]) add(b, BW + 0.1, BH, 0.07, 0, BH / 2, s * (BD / 2 + 0.035));
   add(b, 0.4, 1.3, 0.4, 0, 0.9, -BD / 2 - 0.55);
   world.addBody(b);
+  for (const s of [-1, 1]) {
+    add(fence, 0.3, 9, BD + 0.8, s * (BW / 2 + 0.22), 4.5, 0);
+    add(fence, BW + 0.8, 9, 0.3, 0, 4.5, s * (BD / 2 + 0.22));
+  }
+  world.addBody(fence);
   for (const s of [-1, 1])
     (add(lid, 0.2, 9, BD + 0.2, s * (BW / 2 + 0.1), 4.5, 0), add(lid, BW + 0.2, 9, 0.2, 0, 4.5, s * (BD / 2 + 0.1)));
 }
@@ -8399,6 +8555,7 @@ function thud(h) {
 } // 落地：上下翻攪，再隨機抽一兩件彈高
 const chips = ['#a87f58', '#8d6644', '#c79a68'];
 function crash(b) {
+  S.mess = S.t + 1.3;
   burst(v3.set(S.x, S.Y + BY + 0.1, -S.s - 0.6).clone(), chips, 14, 3.2, new T.Vector3(S.vx * 0.4, 0, -S.v * 0.75));
   if (b.t == 'water') sfx('splash');
   else if (b.t == 'plate') sfx('clang');
@@ -8531,6 +8688,23 @@ function hud() {
   $('#lf b').textContent = left();
   $('#sp b').textContent = Math.round(S.v * 3.6);
 }
+// 簡單模式：每局先決定會自然掉幾件（0～3）和在哪裡掉；撞到東西或甩尾沒按準才會多掉
+const natural = () => {
+    const p = R(),
+      n = p < 0.3 ? 0 : p < 0.6 ? 1 : p < 0.85 ? 2 : 3;
+    return Array.from({ length: n }, () => R(176, BEGIN + 14)).sort((a, b) => a - b);
+  },
+  spill = () => HARD || S.mess > S.t || (S.q >= 0 && S.q < 2),
+  safe = (o) => !spill() && !o.go && !o.over,
+  guard = () => {
+    if (HARD) return;
+    const s = spill();
+    for (const o of items)
+      if (o.in) {
+        if (s || o.over) o.over = beyond(o.body.position); // 已經翻出去的就讓它掉
+        o.body.collisionFilterMask = (o.th > 0 ? 1 : 3) | (safe(o) ? 4 : 0);
+      }
+  };
 function reset() {
   for (const i of items) {
     if (i.in) world.removeBody(i.body);
@@ -8552,6 +8726,7 @@ function reset() {
   marks.count = 0;
   $('#fade').style.opacity = 0;
   $('#gauge').hidden = true;
+  $('#stick').className = '';
   S = {
     mode: 'title',
     s: BEGIN,
@@ -8585,6 +8760,8 @@ function reset() {
     nx: 2,
     loose: R(1.3, 0.72),
     lean0: R(1, -1),
+    plan: natural(),
+    mess: 0,
   };
   for (const id in KINDS) for (let i = 0; i < KINDS[id].n; i++) items.push({ k: KINDS[id], id, i, in: true, o: R() });
   items.sort((a, b) => a.o - b.o);
@@ -8641,6 +8818,7 @@ function reset() {
   sync(1);
 }
 function kick(up, side, back, spin) {
+  S.mess = S.t + 1.3;
   S.hits = (S.hits || 0) + 1;
   const w = (1 + Math.min(0.9, (S.hits - 1) * 0.2)) * (HARD ? 1 : 0.74);
   up *= w;
@@ -8684,8 +8862,14 @@ const edge = () => {
   return q;
 };
 function pop1(p, nat) {
-  const o = nat ? edge() : next();
+  const calm = !spill();
+  if (calm) {
+    if (!(S.s >= S.plan[0])) return;
+    S.plan.shift();
+  }
+  const o = nat || calm ? edge() : next();
   if (!o) return;
+  if (calm) o.go = 1;
   const b = o.body,
     sd = b.position.x + S.lean0 * 0.25 + R(0.5, -0.5) > 0 ? 1 : -1;
   thru(o, 0.3);
@@ -9328,6 +9512,7 @@ function drift() {
   const d = Math.abs(S.s - SWEET);
   S.q = d < 1.45 ? 2 : d < 3.4 ? 1 : 0;
   S.brk = S.s;
+  $('#stick').className = 'off';
   S.stop = S.s + 20;
   S.v0 = S.v;
   sfx('bite', S.q);
@@ -9493,8 +9678,9 @@ function step(dt) {
     if (S.s > 188) skid();
     if (S.s > ASK && !ds) {
       $('#gauge').hidden = false;
+      $('#stick').className = 'go';
       $('#gauge').className = '';
-      if (S.q < 0) $('#gauge span').textContent = MOB ? '點一下：甩尾！' : '空白鍵：甩尾！';
+      if (S.q < 0) $('#gauge span').textContent = MOB ? '點搖桿：甩尾！' : '空白鍵：甩尾！';
       $('#gauge i').style.left = clamp((S.s - ASK) / (LATE - ASK), 0, 1) * 100 + '%';
       if (S.s > LATE) drift();
     }
@@ -9725,7 +9911,8 @@ function step(dt) {
     thud(S.hit);
   } // 貨落回車斗的那一震 // 接貨輔助：稍微往車斗中間靠
   for (const o of items) if (o.th > 0 && (o.th -= dt) <= 0) o.body.collisionFilterMask = 3;
-  if (run && !S.air && !ds && !(S.ft > 0) && S.s < 184 && (S.nx -= dt) <= 0) {
+  guard();
+  if (run && !S.air && !ds && !(S.ft > 0) && S.s < 184 && (S.nx = !HARD && S.s >= S.plan[0] ? 0 : S.nx - dt) <= 0) {
     S.nx = (HARD ? R(2.4, 1.2) : R(3, 1.5)) * S.loose;
     S.hv += 0.45;
     pop1(R(1, 0.8), 1);
@@ -9736,7 +9923,12 @@ function step(dt) {
   S.shake *= Math.exp(-4.5 * dt);
   for (const o of items)
     if (o.in) {
-      if (S.mode != 'title' && out(o.body.position) && !S.fin) eject(o);
+      if (S.mode != 'title' && out(o.body.position) && !S.fin) {
+        if (safe(o)) {
+          o.body.position.set(R(0.3, -0.3), 0.7, R(0.5, -0.5));
+          o.body.velocity.setZero();
+        } else eject(o);
+      }
     } else loose(o, dt);
 }
 let lean = 0,
@@ -9837,7 +10029,7 @@ function finale() {
     S.cut = 1;
     for (let q = 0; q < Math.min(12, S.n); q++)
       if (snd && AC && !mute) sfx('tick', q, AC.currentTime + 0.25 + q * 0.085);
-    pop(S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
+    pop(S.n == items.length ? '完美開張！' : S.n < 6 ? '勉強開店' : S.n < 12 ? '開店囉！' : '生意興隆！');
   }
   if (S.fin == 2 && t > 4.6) bill();
   if (S.fin == 1 && !S.n) {
@@ -9921,7 +10113,13 @@ function bill() {
     if (sum > best) localStorage.setItem(HARD ? 'gamadiam-hell' : 'gamadiam', sum);
   } catch {}
   $('#bill strong').textContent = n ? `${n} 件，共 $${sum}` : '0 件送達';
-  $('#end').textContent = !n ? '喝完再回去撿。' : sum > best ? '新紀錄！' : `最高紀錄 $${best}`;
+  $('#end').textContent = !n
+    ? '喝完再回去撿。'
+    : n == items.length
+      ? '完美開張！'
+      : sum > best
+        ? '新紀錄！'
+        : `最高紀錄 $${best}`;
   $('#bill').hidden = false;
   $('#again').focus({ preventScroll: true });
 }
@@ -10012,8 +10210,7 @@ function start() {
   S.air = true;
   S.shake = 0;
   S.open = 1;
-  held.clear();
-  S.steer = 0;
+  letGo();
   $('#title').hidden = $('#bill').hidden = true;
   $('#hud').hidden = false;
   $('#ctl').className = '';
@@ -10028,8 +10225,7 @@ const pause = (v) => {
       AC?.suspend();
       loud();
     } else if (AC) wake();
-    held.clear();
-    S.steer = 0;
+    letGo();
     if (v) $('#res').focus({ preventScroll: true });
     else document.activeElement?.blur();
   },
@@ -10060,6 +10256,21 @@ const held = new Map(),
       1,
     );
   },
+  // 手機的虛擬搖桿：左右推，推越多轉越快；到沙灘變成甩尾按鈕
+  stick = $('#stick'),
+  letGo = () => {
+    stick.pid = null;
+    stick.style.setProperty('--x', 0);
+    held.clear();
+    S.steer = 0;
+  },
+  push = (e) => {
+    const b = stick.getBoundingClientRect(),
+      v = clamp((e.clientX - b.left - b.width / 2) / (b.width * 0.36), -1, 1);
+    stick.style.setProperty('--x', v);
+    held.set('stick', Math.abs(v) < 0.12 ? 0 : v);
+    steer();
+  },
   keys = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 addEventListener('keydown', (e) => {
   if (!e.repeat && (e.code == 'KeyP' || e.code == 'Escape')) return pause(!paused);
@@ -10087,7 +10298,7 @@ addEventListener('blur', () => {
 addEventListener('pointerdown', (e) => {
   if (e.target.closest('#ctl')) return;
   if (!$('#vol').hidden) showVol(false);
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button') || MOB) return;
   if (S.mode == 'run' && S.s >= ASK) return drift();
   held.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1);
   steer();
@@ -10097,9 +10308,21 @@ for (const n of ['pointerup', 'pointercancel'])
     held.delete(e.pointerId);
     steer();
   });
-if (MOB)
-  $('#how').textContent =
-    '基隆山城，一路下坡到海邊，貨沒綁。按住畫面左邊或右邊移動，可以鑽車縫，也可以騎上人行道。急轉會把貨甩出去。到沙灘點一下畫面甩尾。';
+stick.hidden = !MOB;
+stick.onpointerdown = (e) => {
+  e.preventDefault();
+  if (paused || S.mode != 'run') return;
+  if (stick.className == 'go') return drift();
+  if (stick.pid != null) return;
+  stick.pid = e.pointerId;
+  try {
+    stick.setPointerCapture(e.pointerId);
+  } catch {}
+  push(e);
+};
+stick.onpointermove = (e) => e.pointerId === stick.pid && push(e);
+stick.onpointerup = stick.onpointercancel = stick.onlostpointercapture = (e) => e.pointerId === stick.pid && letGo();
+if (MOB) $('#how span').textContent = '推搖桿幫老闆閃人閃車，到沙灘點一下搖桿，甩尾停好就能開店。';
 $('#go').onclick = () => {
   HARD = false;
   reset();

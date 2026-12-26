@@ -25,6 +25,7 @@ function thud(h) {
 } // 落地：上下翻攪，再隨機抽一兩件彈高
 const chips = ['#a87f58', '#8d6644', '#c79a68'];
 function crash(b) {
+  S.mess = S.t + 1.3;
   burst(v3.set(S.x, S.Y + BY + 0.1, -S.s - 0.6).clone(), chips, 14, 3.2, new T.Vector3(S.vx * 0.4, 0, -S.v * 0.75));
   if (b.t == 'water') sfx('splash');
   else if (b.t == 'plate') sfx('clang');
@@ -157,6 +158,23 @@ function hud() {
   $('#lf b').textContent = left();
   $('#sp b').textContent = Math.round(S.v * 3.6);
 }
+// 簡單模式：每局先決定會自然掉幾件（0～3）和在哪裡掉；撞到東西或甩尾沒按準才會多掉
+const natural = () => {
+    const p = R(),
+      n = p < 0.3 ? 0 : p < 0.6 ? 1 : p < 0.85 ? 2 : 3;
+    return Array.from({ length: n }, () => R(176, BEGIN + 14)).sort((a, b) => a - b);
+  },
+  spill = () => HARD || S.mess > S.t || (S.q >= 0 && S.q < 2),
+  safe = (o) => !spill() && !o.go && !o.over,
+  guard = () => {
+    if (HARD) return;
+    const s = spill();
+    for (const o of items)
+      if (o.in) {
+        if (s || o.over) o.over = beyond(o.body.position); // 已經翻出去的就讓它掉
+        o.body.collisionFilterMask = (o.th > 0 ? 1 : 3) | (safe(o) ? 4 : 0);
+      }
+  };
 function reset() {
   for (const i of items) {
     if (i.in) world.removeBody(i.body);
@@ -178,6 +196,7 @@ function reset() {
   marks.count = 0;
   $('#fade').style.opacity = 0;
   $('#gauge').hidden = true;
+  $('#stick').className = '';
   S = {
     mode: 'title',
     s: BEGIN,
@@ -211,6 +230,8 @@ function reset() {
     nx: 2,
     loose: R(1.3, 0.72),
     lean0: R(1, -1),
+    plan: natural(),
+    mess: 0,
   };
   for (const id in KINDS) for (let i = 0; i < KINDS[id].n; i++) items.push({ k: KINDS[id], id, i, in: true, o: R() });
   items.sort((a, b) => a.o - b.o);
@@ -267,6 +288,7 @@ function reset() {
   sync(1);
 }
 function kick(up, side, back, spin) {
+  S.mess = S.t + 1.3;
   S.hits = (S.hits || 0) + 1;
   const w = (1 + Math.min(0.9, (S.hits - 1) * 0.2)) * (HARD ? 1 : 0.74);
   up *= w;
@@ -310,8 +332,14 @@ const edge = () => {
   return q;
 };
 function pop1(p, nat) {
-  const o = nat ? edge() : next();
+  const calm = !spill();
+  if (calm) {
+    if (!(S.s >= S.plan[0])) return;
+    S.plan.shift();
+  }
+  const o = nat || calm ? edge() : next();
   if (!o) return;
+  if (calm) o.go = 1;
   const b = o.body,
     sd = b.position.x + S.lean0 * 0.25 + R(0.5, -0.5) > 0 ? 1 : -1;
   thru(o, 0.3);

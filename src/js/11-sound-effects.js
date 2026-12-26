@@ -201,6 +201,57 @@ function synth(A, dest) {
       g.connect(out);
       return { g: g.gain, os };
     })(),
+    // 老腳踏車煞車皮的「嘰——」：音高由 13 依當下的曲子決定
+    shriek: (() => {
+      const g = A.createGain(),
+        am = A.createGain(),
+        b = A.createBiquadFilter(),
+        nb = A.createBiquadFilter(),
+        ng = A.createGain(),
+        n = A.createBufferSource(),
+        lf = A.createBufferSource(),
+        lp = A.createBiquadFilter(),
+        ld = A.createGain(),
+        os = [];
+      g.gain.value = 0;
+      am.gain.value = 0.7;
+      b.type = nb.type = 'bandpass';
+      b.Q.value = 3;
+      nb.Q.value = 14;
+      ng.gain.value = 1.6;
+      n.buffer = lf.buffer = N;
+      n.loop = lf.loop = true;
+      lp.type = 'lowpass';
+      lp.frequency.value = 34; // 煞車皮一黏一滑的抖動
+      ld.gain.value = 5;
+      lf.connect(lp);
+      lp.connect(ld);
+      ld.connect(am.gain);
+      n.connect(nb);
+      nb.connect(ng);
+      ng.connect(am);
+      for (const [k, v, w] of [
+        [1, 0.5, 'sawtooth'],
+        [1.006, 0.35, 'triangle'],
+        [2.01, 0.12, 'triangle'],
+      ]) {
+        const o = A.createOscillator(),
+          q = A.createGain();
+        o.type = w;
+        o.frequency.value = 1568 * k;
+        q.gain.value = v;
+        o.connect(q);
+        q.connect(b);
+        o.start();
+        os.push([o.frequency, k]);
+      }
+      n.start();
+      lf.start();
+      b.connect(am);
+      am.connect(g);
+      g.connect(out);
+      return { g: g.gain, b: b.frequency, nb: nb.frequency, os };
+    })(),
     // 鏈條空轉的一聲「喀」
     click(t, v) {
       tone(r(1350, 1600), t, 0.012, v * 0.5, { w: 'triangle', to: 900, a: 0.001 });
