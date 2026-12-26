@@ -2,7 +2,7 @@
 
 柑仔店，來得及嗎？瀏覽器 3D 小遊戲：騎著載滿 30 種雜貨的三輪車，從基隆山城一路下坡到海邊，看最後剩幾件能開店。
 
-**玩：https://yuchiangko.github.io/gam-e-hu/**
+**玩：https://gamehu.pages.dev/**
 
 ← → 閃障礙，到沙灘按空白鍵甩尾，P 暫停，R 重來，M 靜音。
 

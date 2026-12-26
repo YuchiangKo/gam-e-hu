@@ -1,6 +1,6 @@
 # 給 Claude 的說明
 
-《柑會赴？》：單頁 3D 遊戲。push 到 main 後，GitHub Pages 會自動更新 https://yuchiangko.github.io/gam-e-hu/ 。
+《柑會赴？》：單頁 3D 遊戲。push 到 main 後，Cloudflare Pages（專案名 `gamehu`）會自動更新 https://gamehu.pages.dev/ 。舊的 GitHub Pages 網址會自動轉到新網址（`src/page.html` 開頭），不要關掉。
 
 ## 工作方式
 - 用繁體中文溝通，少用術語；請對方做設定時，說明那一步是什麼意思。
