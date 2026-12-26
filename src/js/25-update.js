@@ -18,6 +18,7 @@ function drift() {
   sfx('bite', S.q);
   S.dir = S.x > 0 ? -1 : 1;
   S.hold = 0.5;
+  $('#gauge').className = 'said'; // 結果的字比較長，縮一點
   $('#gauge span').textContent =
     S.q == 2
       ? '剛剛好，貨都穩住了'
@@ -177,7 +178,8 @@ function step(dt) {
     if (S.s > 188) skid();
     if (S.s > ASK && !ds) {
       $('#gauge').hidden = false;
-      if (S.q < 0) $('#gauge span').textContent = MOB ? '點一下畫面：甩尾' : '空白鍵：甩尾';
+      $('#gauge').className = '';
+      if (S.q < 0) $('#gauge span').textContent = MOB ? '點一下：甩尾！' : '空白鍵：甩尾！';
       $('#gauge i').style.left = clamp((S.s - ASK) / (LATE - ASK), 0, 1) * 100 + '%';
       if (S.s > LATE) drift();
     }

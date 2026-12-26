@@ -9,7 +9,7 @@ upgrade('遠景', async () => {
       G.add(o);
       return o;
     };
-  hills.forEach((h, i) => use('hill' + i, h.position.x, h.position.z, '#a3b594'));
+  for (const h of hills) use('island', h.position.x, h.position.z, '#a3b594');
   use('ship', -34, -452);
   use('pier', 118, -470);
   use('breakwater', 27, -352);
@@ -23,18 +23,6 @@ upgrade('遠景', async () => {
     use('hull', x, z, c, r);
     use('boat', x, z, 0, r);
   });
-  for (const [k, n] of [
-    ['house0', 'house0'],
-    ['house1', 'house1'],
-    ['house2', 'house2'],
-    ['hroof', 'roof'],
-  ])
-    for (const o of lotMesh[k] || []) {
-      o.geometry = p[n].geometry;
-      o.material = p[n].material;
-      o.castShadow = false;
-      o.computeBoundingSphere();
-    }
   for (const h of hills) h.removeFromParent();
   for (const k in lotMesh) if (k.startsWith('far.')) for (const o of lotMesh[k]) o.removeFromParent();
   scene.add(G);

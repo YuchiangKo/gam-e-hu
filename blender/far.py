@@ -1,19 +1,15 @@
-# 遠景：三座山、山城小屋、貨櫃輪、橋式起重機、碼頭、防波堤與燈塔、漁船。y=0 是海平面
+# 遠景：一座小島、貨櫃輪、橋式起重機、碼頭、防波堤與燈塔、漁船。y=0 是海平面
 from parts import *
 
 SHOPS = ['#b5483c', '#35648f', '#d29a3a', '#5f8f6a', '#c9c4b6', '#8a4f3c']
 bump = lambda u, v, a, b, s: np.exp(-((u - a) ** 2 + (v - b) ** 2) * s)
 
 
-def f0(u, v):  # 與 src/js/04-sky-sea.js、06-street.js 的山形相同
+def f0(u, v):  # 與 src/js/04-sky-sea.js 的島形相同
     return (bump(u, v, -0.12, 0, 7) ** 0.8 * 1.02 + bump(u, v, 0.32, 0.1, 9) * 0.6 + bump(u, v, -0.5, 0.05, 14) * 0.34) * (1 + 0.05 * np.sin(u * 13 + v * 9) + 0.03 * np.sin(u * 27 - v * 15)) - 0.09
 
 
-def fs(sd):
-    return lambda u, v: (bump(u, v, sd * 0.3, -0.1, 2.2) * 0.95 + bump(u, v, -sd * 0.35, 0.15, 5) * 0.5) * (1 + 0.07 * np.sin(u * 17 + v * 13)) - 0.16
-
-
-HILLS = [('hill0', 190, 120, 74, f0, 1.0), ('hill1', 230, 220, 70, fs(-1), 0.55), ('hill2', 250, 200, 92, fs(1), 0.6)]
+HILLS = [('island', 86, 54, 32, f0, 1.0)]
 
 
 def vnoise(x, y, seed):
@@ -94,29 +90,6 @@ def build():
     wht, steel, dark, glass = m_far('白', '#ece8dc', '#b5a68c'), m_far('鋼', '#a9adad'), m_far('暗', '#3a3d40'), m_far('窗', '#33485a', '#5f7c8c', 0.3, 0.3)
     conc, red = m_far('混凝土', '#b3b0a6', '#7f7a6c', 0.4, 0.6), m_far('紅', '#b9443a', '#8a4a3c')
     cs = [m_far('櫃%d' % i, c, '#6f5a4a', 0.6, 0.35) for i, c in enumerate(SHOPS)]
-    # 小屋三款（1×1×1），屋頂另做，顏色由遊戲染
-    wall, frame = m_far('屋牆', '#f3f0e8', '#b9ad98', 2.5, 0.5, 0.2), m_far('屋框', '#c9c2b2', d=0.1)
-    for h in range(3):
-        o = [box('w', (0.96, 1.9, 0.96), (0, -0.45, 0), wall, 0)]
-        for e in (-1, 1):
-            for fl in range(2):
-                y = -0.2 + fl * 0.45
-                for q in ((-0.27, 0.24), (0.2, 0.3)) if h != 1 else ((0, 0.62),):
-                    o += [box('g', (q[1], 0.22, 0.02), (q[0], y, e * 0.484), glass, 0), box('s', (q[1] + 0.06, 0.03, 0.06), (q[0], y - 0.125, e * 0.49), frame, 0)]
-                    o += [box('g', (0.02, 0.22, q[1]), (e * 0.484, y, q[0]), glass, 0), box('s', (0.06, 0.03, q[1] + 0.06), (e * 0.49, y - 0.125, q[0]), frame, 0)]
-            if h == 2:
-                o.append(box('b', (0.96, 0.05, 0.2), (0, 0.02, e * 0.56), frame, 0))
-                o.append(box('b', (0.96, 0.12, 0.02), (0, 0.1, e * 0.65), wall, 0))
-        J('house%d' % h, o)
-    # 斜屋頂與屋頂水塔
-    rt = m_far('屋瓦', '#f4efe8', '#a89c8a', 1.5, 0.5, 0.2)
-    g = [raw('r', [(-0.5, -0.5, 0.52), (0.5, -0.5, 0.52), (0.5, 1.6, 0), (-0.5, 1.6, 0), (-0.5, -0.5, -0.52), (0.5, -0.5, -0.52)], [(0, 1, 2, 3), (5, 4, 3, 2), (1, 5, 2), (4, 0, 3), (4, 5, 1, 0)], rt, False)]
-    fix(g[0])
-    for i in range(9):
-        x = -0.48 + i * 0.12
-        for e in (-1, 1):
-            g.append(raw('l', [(x, -0.4, e * 0.53), (x + 0.03, -0.4, e * 0.53), (x + 0.03, 1.7, 0), (x, 1.7, 0)], [(0, 1, 2, 3)], frame, False))
-    J('roof', g)
     # 橋式起重機：四腳、斜撐、桁架大臂、駕駛室、吊具
     pa = m_far('吊車漆', '#f2efe9', '#a99c88', 0.5, 0.35)
     c = []
@@ -236,5 +209,5 @@ def build():
     return O
 
 
-KEEPUV = {'hill0', 'hill1', 'hill2'}
-BOOST = {'hill0': 1.25, 'hill1': 0.8, 'hill2': 0.8, 'crane': 1.6, 'ship': 1.8, 'pier': 0.9, 'breakwater': 1.2, 'boat': 3, 'hull': 3, 'house0': 14, 'house1': 14, 'house2': 14, 'roof': 9}
+KEEPUV = {'island'}
+BOOST = {'island': 1.2, 'crane': 1.6, 'ship': 1.8, 'pier': 0.9, 'breakwater': 1.2, 'boat': 3, 'hull': 3}

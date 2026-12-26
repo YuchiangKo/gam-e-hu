@@ -586,27 +586,41 @@ button:focus-visible {
   pointer-events: none;
   transition: opacity 0.35s;
 }
+/* 甩尾提示：和「叭！」同一種字、同一個位置 */
 #gauge {
-  padding: 12px 20px 20px;
-  background: rgba(32, 34, 42, 0.42);
-  border-radius: 3px;
   position: fixed;
   left: 50%;
-  bottom: 44px;
-  width: min(360px, 72vw);
+  top: 11%;
+  width: min(680px, 88vw);
   transform: translateX(-50%);
   text-align: center;
-  font-size: 15px;
-  font-weight: 300;
-  letter-spacing: 0.04em;
-  text-shadow: 0 1px 8px #0009;
   pointer-events: none;
+}
+#gauge span {
+  display: block;
+  font:
+    900 clamp(38px, 6vw, 64px)/1.1 'Chiron GoRound TC',
+    'Noto Sans TC',
+    sans-serif;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #fff3cf;
+  -webkit-text-stroke: 10px #a8321f;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 4px 0 #5c1a10);
+}
+#gauge.said span {
+  font-size: clamp(30px, 4.6vw, 50px);
 }
 #gauge div {
   position: relative;
-  height: 4px;
-  margin-top: 14px;
-  background: #fff8;
+  box-sizing: border-box;
+  height: 38px;
+  margin-top: 20px;
+  background: #fff3cf;
+  border: 5px solid #a8321f;
+  border-radius: 19px;
+  box-shadow: 0 4px 0 #5c1a10;
 }
 #gauge u,
 #gauge s {
@@ -617,25 +631,38 @@ button:focus-visible {
 #gauge u {
   left: 38.7%;
   width: 42.5%;
-  background: #f0cf7a;
+  background: #ffc23d;
 }
 #gauge s {
   left: 51%;
   width: 18.1%;
-  background: #4fd08a;
+  background: #1fa85a;
 }
 #gauge i {
   position: absolute;
-  top: -9px;
-  width: 2px;
-  height: 22px;
-  margin-left: -1px;
+  top: -15px;
+  width: 12px;
+  height: 58px;
+  box-sizing: border-box;
+  margin-left: -6px;
   background: #fff;
-  box-shadow: 0 0 6px #0008;
+  border: 3px solid #5c1a10;
+  border-radius: 6px;
 }
-@media (max-width: 800px) {
+body:has(#gauge:not([hidden])) #hint {
+  opacity: 0;
+}
+@media (max-height: 480px) {
   #gauge {
-    bottom: 150px;
+    top: 7%;
+  }
+  #gauge div {
+    height: 30px;
+    margin-top: 14px;
+  }
+  #gauge i {
+    top: -13px;
+    height: 46px;
   }
 }
 [hidden] {
@@ -650,7 +677,7 @@ button:focus-visible {
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","round":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js","cannon":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
 </head>
 <body>
-<div id="fps"></div><div id="pop" hidden></div><div id="vig"></div><div id="hint"></div><div id="fade"></div><div id="gauge" hidden><span>空白鍵／點一下：甩尾</span><div><u></u><s></s><i></i></div></div>
+<div id="fps"></div><div id="pop" hidden></div><div id="vig"></div><div id="hint"></div><div id="fade"></div><div id="gauge" hidden><span>空白鍵：甩尾！</span><div><u></u><s></s><i></i></div></div>
 <div id="hud" hidden><div class="hud" id="sp"><b>0</b> km/h</div><div id="lost"></div><div class="hud" id="lf">車上還有<br><b>30</b> 件</div></div>
 <div id="ctl" class="idle"><button id="bp" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bs" aria-label="音量" aria-pressed="true" aria-expanded="false" aria-controls="vol"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="br" aria-label="重新開始"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4.5h-4.5"/></svg></button><div id="vol" hidden><input type="range" min="0" max="100" step="1" aria-label="音量，拉到底是靜音"></div></div><div id="pause" hidden><h2>暫停</h2><button id="res">繼續</button><button id="re2">重新開始</button><button id="menu2">換難度</button><p id="ph">P 繼續　R 重新開始　M 聲音</p></div>
 
@@ -966,54 +993,8 @@ c=mix(c,vec3(.5,.74,.9),smoothstep(260.,1100.,L)*.5);gl_FragColor=vec4(c,1.);
 );
 sea.position.set(0, SEA, -880);
 scene.add(sea);
-// 遠山與海島：一層比一層淡，山腳有海面的水氣
-function ridge(z, x0, x1, h, color, peak, sharp) {
-  const p = [],
-    id = [],
-    cs = [],
-    N = 260,
-    M = 5,
-    hi = new T.Color(color),
-    lo = hi.clone().lerp(new T.Color('#dfe6e6'), 0.5),
-    dk = hi.clone().multiplyScalar(0.93),
-    c = new T.Color(),
-    ns = (t) => {
-      // 稜線起伏：大小不同的山頭疊起來
-      let v = 0;
-      for (let k = 0, a = 1, f = 7; k < 5; k++, a *= 0.52, f *= 2.13)
-        v += a * (1 - Math.abs(Math.sin(t * f + z * (k + 1) * 0.7)) * 1.6);
-      return v;
-    };
-  for (let i = 0; i <= N; i++) {
-    const t = i / N,
-      e = Math.sin(Math.PI * t),
-      y =
-        e ** 0.7 * h * (0.55 + 0.45 * Math.exp(-(((t - peak) * sharp) ** 2))) +
-        (Math.sin(t * 23 + z) + Math.sin(t * 51 + z) * 0.5) * h * 0.05 * e +
-        ns(t) * h * 0.035 * Math.min(1, e * 4);
-    for (let j = 0; j <= M; j++) {
-      const v = j / M;
-      p.push(x0 + (x1 - x0) * t, SEA - 3 + (Math.max(0, y) + 3) * v, z);
-      c.copy(lo).lerp(hi, Math.min(1, v * 1.5));
-      c.lerp(dk, clamp(ns(t * 1.7 + v * 0.13) * 0.5 + 0.1, 0, 1) * v);
-      cs.push(c.r, c.g, c.b);
-      if (i < N && j < M) {
-        const a = i * (M + 1) + j;
-        id.push(a, a + M + 1, a + 1, a + 1, a + M + 1, a + M + 2);
-      }
-    }
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(cs, 3));
-  g.setIndex(id);
-  scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide })));
-}
-ridge(-1010, -760, -90, 120, '#bccfd9', 0.35, 3);
-ridge(-960, 60, 800, 150, '#a9c1cd', 0.6, 3);
-ridge(-820, 190, 760, 96, '#93b0b8', 0.4, 4);
-ridge(-760, -720, -210, 84, '#86a6a8', 0.45, 4);
-const hills = [], // 28 會換成 Blender 做的山
+// 背景只有海；遠處一座小島
+const hills = [], // 29 會換成 Blender 做的小島
   hill = (cx, cz, w, d, h, f, cols) => {
     const n = 46,
       m = 30,
@@ -1050,11 +1031,11 @@ const hills = [], // 28 會換成 Blender 做的山
   };
 const bump = (u, v, a, b, s) => Math.exp(-((u - a) ** 2 + (v - b) ** 2) * s);
 hill(
-  24,
-  -610,
-  190,
-  120,
-  74,
+  -205,
+  -800,
+  86,
+  54,
+  32,
   (u, v) =>
     (bump(u, v, -0.12, 0, 7) ** 0.8 * 1.02 + bump(u, v, 0.32, 0.1, 9) * 0.6 + bump(u, v, -0.5, 0.05, 14) * 0.34) *
       (1 + 0.05 * Math.sin(u * 13 + v * 9) + 0.03 * Math.sin(u * 27 - v * 15) + 0.02 * Math.sin(u * 61 + v * 37)) -
@@ -1711,39 +1692,6 @@ for (const [a, b] of JUNC) {
         bx('trim', x - 10 + k * 6.4, 4.9 + y * 2.5, -478, 6, 2.4, 3, CO[(k * 3 + y + i) % 6]);
   }
 }
-// 兩側山坡：樹和聚落
-for (const [cx, cz, w, d, h, sd] of [
-  [-150, -420, 230, 220, 70, -1],
-  [215, -560, 250, 200, 92, 1],
-]) {
-  const f = (u, v) =>
-    (bump(u, v, sd * 0.3, -0.1, 2.2) * 0.95 + bump(u, v, -sd * 0.35, 0.15, 5) * 0.5) *
-      (1 + 0.07 * Math.sin(u * 17 + v * 13)) -
-    0.16;
-  hill(cx, cz, w, d, h, f, ['#34583a', '#4e6e40', '#7d7460']);
-  for (let i = 0; i < (MOB ? 50 : 120); i++) {
-    const u = Q(0.8, -0.8),
-      v = Q(0.75, -0.1),
-      y = Math.max(0, f(u, v)) * h - 3;
-    if (y < 1 || y > h * 0.62) continue;
-    const a = Q(7, 4),
-      b = Q(8, 4),
-      x = cx + (u * w) / 2,
-      z = cz + (v * d) / 2;
-    put0('house' + (i % 3), x, SEA + y + b * 0.35, z, a, b, a, PAL[(Q() * 9) | 0], Q(0.5, -0.5));
-    put0(
-      'hroof',
-      x,
-      SEA + y + b * 0.86,
-      z,
-      a * 1.12,
-      0.7,
-      a * 1.12,
-      ['#8f4433', '#5f6f78', '#3f5f52'][(Q() * 3) | 0],
-      0,
-    );
-  }
-}
 // 海灘：椰子樹、林投、消波塊、陽傘、漁船
 {
   const g = (x, s) => height(s) + side(x),
@@ -2200,9 +2148,6 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     pot: [cyl, mat('#fff')],
     leaf: [foliage(MOB ? 50 : 90, 0.5, 0.78), leafM()],
     flow: [foliage(MOB ? 50 : 90, 0.5, 0.78), leafM()],
-    ...Object.fromEntries(
-      ['house0', 'house1', 'house2', 'hroof'].map((k) => [k, [cube, mat('#fff', { roughness: 0.7 })]]),
-    ),
     tree: [foliage(MOB ? 14 : 26, 0.6, 0.92), leafM()],
     crown: [foliage(MOB ? 140 : 330, 0.27, 0.72), leafM()],
     rock: [new T.TetrahedronGeometry(1), mat('#fff', { flatShading: true })],
@@ -5361,68 +5306,66 @@ function synth(A, dest) {
     wave: loop(520, 0.35, 'lowpass'),
     sand: loop(2300, 0.5),
     grind: loop(170, 0.9, 'lowpass'),
-    sq: (() => {
+    // 三輪車的煞車：來令片摩擦（隨輪子轉動忽大忽小）＋低低的「嗚——」
+    rub: loop(640, 1.6),
+    groan: (() => {
       const g = A.createGain(),
         b = A.createBiquadFilter(),
-        c = A.createBiquadFilter(),
-        am = A.createGain(),
-        lf = A.createBufferSource(),
-        lp = A.createBiquadFilter(),
-        ld = A.createGain(),
         os = [];
       g.gain.value = 0;
-      b.type = 'bandpass';
-      b.frequency.value = 1500;
-      b.Q.value = 2.2;
-      c.type = 'peaking';
-      c.frequency.value = 2900;
-      c.Q.value = 3;
-      c.gain.value = 9;
-      am.gain.value = 0.62;
-      lf.buffer = N;
-      lf.loop = true;
-      lp.type = 'lowpass';
-      lp.frequency.value = 46;
-      ld.gain.value = 5;
-      lf.connect(lp);
-      lp.connect(ld);
-      ld.connect(am.gain);
-      lf.start();
+      b.type = 'lowpass';
+      b.frequency.value = 950;
       for (const [k, v] of [
-        [1, 0.5],
-        [1.007, 0.5],
-        [1.5, 0.22],
-        [2.01, 0.3],
+        [1, 0.6],
+        [1.012, 0.4],
+        [2.02, 0.16],
       ]) {
         const o = A.createOscillator(),
           q = A.createGain();
-        o.type = 'sawtooth';
-        o.frequency.value = 900 * k;
+        o.type = 'triangle';
+        o.frequency.value = 300 * k;
         q.gain.value = v;
         o.connect(q);
         q.connect(b);
         o.start();
         os.push([o.frequency, k]);
       }
-      b.connect(c);
-      c.connect(am);
-      am.connect(g);
+      b.connect(g);
       g.connect(out);
-      return { g: g.gain, b: b.frequency, os };
+      return { g: g.gain, os };
     })(),
+    // 鏈條空轉的一聲「喀」
+    click(t, v) {
+      tone(r(1350, 1600), t, 0.012, v * 0.5, { w: 'triangle', to: 900, a: 0.001 });
+      hiss(t, 0.014, v, 3400, 2.4, { a: 0.001 });
+    },
+    // 木頭車斗受力的嘎吱
+    creak(t, v) {
+      const f = r(150, 210),
+        n = 7 + ((Math.random() * 5) | 0);
+      for (let i = 0; i < n; i++)
+        tone(f * (1 + i * 0.035), t + i * r(0.015, 0.024), 0.03, v * (0.5 + 0.5 * Math.sin((i / n) * 3.1)), {
+          w: 'sawtooth',
+          lp: 1100,
+          a: 0.002,
+        });
+    },
     bite(q, t = A.currentTime) {
-      for (const f of [1500, 1870, 2240])
-        tone(f * r(0.97, 1.03), t, 0.2, 0.13, { w: 'sawtooth', to: f * 0.62, lp: 4600, a: 0.004 });
-      hiss(t, 0.22, 0.7, 2700, 1.2, { to: 1300 });
-      tone(74, t, 0.16, 0.6, { to: 40 });
+      // 捏下煞車把手、來令片咬住、車斗往前頓
+      X.click(t, 0.5);
+      M.metal(t + 0.015, 0.16);
+      hiss(t + 0.02, 0.2, 0.7, 760, 1.1, { to: 420, a: 0.015 });
+      tone(82, t + 0.04, 0.16, 0.6, { to: 44 });
+      M.wood(t + 0.06, 0.45);
+      X.creak(t + 0.1, 0.22);
     },
     halt(q, t = A.currentTime) {
+      hiss(t, q == 2 ? 0.18 : 0.3, 0.6, 1100, 0.7, { to: 420, a: 0.01 }); // 輪子推起一堆沙
       if (q == 2) {
-        for (const f of [1240, 1560, 1880]) tone(f, t, 0.17, 0.17, { w: 'sawtooth', to: f * 0.5, lp: 3800, a: 0.004 });
-        hiss(t, 0.12, 0.6, 2100, 1.6, { to: 900 });
-        tone(92, t + 0.13, 0.2, 0.85, { to: 42 });
-        M.wood(t + 0.15, 0.55);
-        M.metal(t + 0.17, 0.18);
+        tone(92, t + 0.08, 0.2, 0.85, { to: 42 });
+        M.wood(t + 0.1, 0.55);
+        X.creak(t + 0.16, 0.2);
+        for (let i = 0; i < 4; i++) X.click(t + 0.12 + i * (0.05 + i * 0.022), 0.34 - i * 0.06);
         for (const [d, f] of [
           [0.42, 1568],
           [0.54, 2093],
@@ -5431,11 +5374,14 @@ function synth(A, dest) {
       } else {
         const n = q ? 2 : 4;
         for (let i = 0; i < n; i++) {
+          // 後輪彈跳：悶響、木板撞擊、鐵架晃動
           const u = t + i * (q ? 0.2 : 0.15);
-          for (const f of [1050, 1390])
-            tone(f * r(0.85, 1.1), u, 0.12, 0.16, { w: 'sawtooth', to: f * 0.45, lp: 3200, a: 0.004 });
-          tone(96, u + 0.08, 0.15, 0.7, { to: 44 });
+          tone(96, u + 0.04, 0.15, 0.7, { to: 44 });
+          M.wood(u + 0.05, 0.6);
+          hiss(u + 0.05, 0.09, 0.4, 900, 0.8, { to: 500 });
+          if (i % 2 == 0) M.metal(u + 0.07, 0.2);
         }
+        X.creak(t + 0.3, 0.26);
         const k = ['metal', 'wood', 'glass', 'plastic', 'beads', 'ball', 'metal', 'crisp'];
         for (let i = 0; i < (q ? 5 : 16); i++) M[any(...k)](t + 0.12 + i * r(0.05, 0.09), r(0.2, 0.5));
         if (!q) tone(240, t + 0.5, 0.7, 0.16, { w: 'triangle', to: 120 });
@@ -6403,7 +6349,10 @@ const near = (n, k, v) => {
     sfx(n, k, v);
   }
 };
-let gig = 0;
+let gig = 0,
+  turn = 0,
+  clickT = 0,
+  creakT = 0;
 function hum() {
   if (!snd || AC.state != 'running') return;
   const t = AC.currentTime,
@@ -6419,21 +6368,28 @@ function hum() {
     0.25,
   );
   {
-    const w = S.q == 2 ? 0 : S.q == 1 ? 0.5 + 0.5 * Math.sign(Math.sin(t * 21)) : 0.6 + 0.4 * Math.sin(t * 13),
-      f =
-        (S.q == 0 ? 1080 : 900) *
-        (0.62 + 0.5 * Math.min(1, vv)) *
-        (1 + (S.q == 0 ? 0.13 : 0.035) * Math.sin(t * (S.q == 0 ? 11 : 6.5))) *
-        (0.72 + 0.28 * Math.min(1, S.slow));
-    snd.sq.g.setTargetAtTime(
-      dr * clamp(vv * 1.5, 0, 1) * 0.42 * (S.q == 2 ? 1 : 0.35 + 0.65 * w),
-      t,
-      dr ? 0.018 : 0.035,
-    );
-    for (const [o, k] of snd.sq.os) o.setTargetAtTime(f * k, t, 0.02);
-    snd.sq.b.setTargetAtTime(f * 1.7, t, 0.03);
-    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.62, t, dr ? 0.04 : 0.12);
-    snd.sand.f.setTargetAtTime(1300 + vv * 1500, t, 0.05);
+    // 失敗時煞車一頓一頓的，剛剛好時平穩
+    const spin = 0.5 + 0.5 * Math.sin((turn += dr * S.v * 0.035)),
+      w = S.q == 2 ? 0.75 + 0.25 * spin : S.q == 1 ? 0.45 + 0.55 * spin : 0.25 + 0.75 * spin * spin,
+      go = dr * Math.min(1, vv * 1.4);
+    snd.rub.g.setTargetAtTime(go * w * 1.1, t, dr ? 0.02 : 0.05);
+    snd.rub.f.setTargetAtTime(430 + vv * 420, t, 0.05);
+    snd.groan.g.setTargetAtTime(go * w * (S.q == 2 ? 0.07 : 0.13), t, 0.04);
+    for (const [o, k] of snd.groan.os) o.setTargetAtTime((170 + vv * 170) * k, t, 0.05);
+    if (dr) {
+      // 鏈條空轉：車越慢，喀喀聲越稀疏
+      if (clickT < t - 0.2) clickT = t + 0.05;
+      while (clickT < t + 0.06) {
+        snd.click(clickT, 0.3);
+        clickT += clamp(0.5 / Math.max(S.v, 0.5), 0.03, 0.22);
+      }
+      if (t > creakT) {
+        snd.creak(t + 0.01, S.q == 2 ? 0.12 : 0.24);
+        creakT = t + (S.q == 2 ? R(0.7, 0.45) : R(0.4, 0.22));
+      }
+    }
+    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.42, t, dr ? 0.04 : 0.12);
+    snd.sand.f.setTargetAtTime(1000 + vv * 1000, t, 0.05);
     snd.grind.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.75, t, 0.04);
   }
   snd.wave.f.setTargetAtTime(430 + 260 * Math.sin(t * 0.85), t, 0.3);
@@ -9239,6 +9195,7 @@ function drift() {
   sfx('bite', S.q);
   S.dir = S.x > 0 ? -1 : 1;
   S.hold = 0.5;
+  $('#gauge').className = 'said'; // 結果的字比較長，縮一點
   $('#gauge span').textContent =
     S.q == 2
       ? '剛剛好，貨都穩住了'
@@ -9398,7 +9355,8 @@ function step(dt) {
     if (S.s > 188) skid();
     if (S.s > ASK && !ds) {
       $('#gauge').hidden = false;
-      if (S.q < 0) $('#gauge span').textContent = MOB ? '點一下畫面：甩尾' : '空白鍵：甩尾';
+      $('#gauge').className = '';
+      if (S.q < 0) $('#gauge span').textContent = MOB ? '點一下：甩尾！' : '空白鍵：甩尾！';
       $('#gauge i').style.left = clamp((S.s - ASK) / (LATE - ASK), 0, 1) * 100 + '%';
       if (S.s > LATE) drift();
     }
@@ -10704,7 +10662,7 @@ upgrade('遠景', async () => {
       G.add(o);
       return o;
     };
-  hills.forEach((h, i) => use('hill' + i, h.position.x, h.position.z, '#a3b594'));
+  for (const h of hills) use('island', h.position.x, h.position.z, '#a3b594');
   use('ship', -34, -452);
   use('pier', 118, -470);
   use('breakwater', 27, -352);
@@ -10718,18 +10676,6 @@ upgrade('遠景', async () => {
     use('hull', x, z, c, r);
     use('boat', x, z, 0, r);
   });
-  for (const [k, n] of [
-    ['house0', 'house0'],
-    ['house1', 'house1'],
-    ['house2', 'house2'],
-    ['hroof', 'roof'],
-  ])
-    for (const o of lotMesh[k] || []) {
-      o.geometry = p[n].geometry;
-      o.material = p[n].material;
-      o.castShadow = false;
-      o.computeBoundingSphere();
-    }
   for (const h of hills) h.removeFromParent();
   for (const k in lotMesh) if (k.startsWith('far.')) for (const o of lotMesh[k]) o.removeFromParent();
   scene.add(G);

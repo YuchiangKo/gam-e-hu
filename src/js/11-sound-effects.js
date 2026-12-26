@@ -173,68 +173,66 @@ function synth(A, dest) {
     wave: loop(520, 0.35, 'lowpass'),
     sand: loop(2300, 0.5),
     grind: loop(170, 0.9, 'lowpass'),
-    sq: (() => {
+    // 三輪車的煞車：來令片摩擦（隨輪子轉動忽大忽小）＋低低的「嗚——」
+    rub: loop(640, 1.6),
+    groan: (() => {
       const g = A.createGain(),
         b = A.createBiquadFilter(),
-        c = A.createBiquadFilter(),
-        am = A.createGain(),
-        lf = A.createBufferSource(),
-        lp = A.createBiquadFilter(),
-        ld = A.createGain(),
         os = [];
       g.gain.value = 0;
-      b.type = 'bandpass';
-      b.frequency.value = 1500;
-      b.Q.value = 2.2;
-      c.type = 'peaking';
-      c.frequency.value = 2900;
-      c.Q.value = 3;
-      c.gain.value = 9;
-      am.gain.value = 0.62;
-      lf.buffer = N;
-      lf.loop = true;
-      lp.type = 'lowpass';
-      lp.frequency.value = 46;
-      ld.gain.value = 5;
-      lf.connect(lp);
-      lp.connect(ld);
-      ld.connect(am.gain);
-      lf.start();
+      b.type = 'lowpass';
+      b.frequency.value = 950;
       for (const [k, v] of [
-        [1, 0.5],
-        [1.007, 0.5],
-        [1.5, 0.22],
-        [2.01, 0.3],
+        [1, 0.6],
+        [1.012, 0.4],
+        [2.02, 0.16],
       ]) {
         const o = A.createOscillator(),
           q = A.createGain();
-        o.type = 'sawtooth';
-        o.frequency.value = 900 * k;
+        o.type = 'triangle';
+        o.frequency.value = 300 * k;
         q.gain.value = v;
         o.connect(q);
         q.connect(b);
         o.start();
         os.push([o.frequency, k]);
       }
-      b.connect(c);
-      c.connect(am);
-      am.connect(g);
+      b.connect(g);
       g.connect(out);
-      return { g: g.gain, b: b.frequency, os };
+      return { g: g.gain, os };
     })(),
+    // 鏈條空轉的一聲「喀」
+    click(t, v) {
+      tone(r(1350, 1600), t, 0.012, v * 0.5, { w: 'triangle', to: 900, a: 0.001 });
+      hiss(t, 0.014, v, 3400, 2.4, { a: 0.001 });
+    },
+    // 木頭車斗受力的嘎吱
+    creak(t, v) {
+      const f = r(150, 210),
+        n = 7 + ((Math.random() * 5) | 0);
+      for (let i = 0; i < n; i++)
+        tone(f * (1 + i * 0.035), t + i * r(0.015, 0.024), 0.03, v * (0.5 + 0.5 * Math.sin((i / n) * 3.1)), {
+          w: 'sawtooth',
+          lp: 1100,
+          a: 0.002,
+        });
+    },
     bite(q, t = A.currentTime) {
-      for (const f of [1500, 1870, 2240])
-        tone(f * r(0.97, 1.03), t, 0.2, 0.13, { w: 'sawtooth', to: f * 0.62, lp: 4600, a: 0.004 });
-      hiss(t, 0.22, 0.7, 2700, 1.2, { to: 1300 });
-      tone(74, t, 0.16, 0.6, { to: 40 });
+      // 捏下煞車把手、來令片咬住、車斗往前頓
+      X.click(t, 0.5);
+      M.metal(t + 0.015, 0.16);
+      hiss(t + 0.02, 0.2, 0.7, 760, 1.1, { to: 420, a: 0.015 });
+      tone(82, t + 0.04, 0.16, 0.6, { to: 44 });
+      M.wood(t + 0.06, 0.45);
+      X.creak(t + 0.1, 0.22);
     },
     halt(q, t = A.currentTime) {
+      hiss(t, q == 2 ? 0.18 : 0.3, 0.6, 1100, 0.7, { to: 420, a: 0.01 }); // 輪子推起一堆沙
       if (q == 2) {
-        for (const f of [1240, 1560, 1880]) tone(f, t, 0.17, 0.17, { w: 'sawtooth', to: f * 0.5, lp: 3800, a: 0.004 });
-        hiss(t, 0.12, 0.6, 2100, 1.6, { to: 900 });
-        tone(92, t + 0.13, 0.2, 0.85, { to: 42 });
-        M.wood(t + 0.15, 0.55);
-        M.metal(t + 0.17, 0.18);
+        tone(92, t + 0.08, 0.2, 0.85, { to: 42 });
+        M.wood(t + 0.1, 0.55);
+        X.creak(t + 0.16, 0.2);
+        for (let i = 0; i < 4; i++) X.click(t + 0.12 + i * (0.05 + i * 0.022), 0.34 - i * 0.06);
         for (const [d, f] of [
           [0.42, 1568],
           [0.54, 2093],
@@ -243,11 +241,14 @@ function synth(A, dest) {
       } else {
         const n = q ? 2 : 4;
         for (let i = 0; i < n; i++) {
+          // 後輪彈跳：悶響、木板撞擊、鐵架晃動
           const u = t + i * (q ? 0.2 : 0.15);
-          for (const f of [1050, 1390])
-            tone(f * r(0.85, 1.1), u, 0.12, 0.16, { w: 'sawtooth', to: f * 0.45, lp: 3200, a: 0.004 });
-          tone(96, u + 0.08, 0.15, 0.7, { to: 44 });
+          tone(96, u + 0.04, 0.15, 0.7, { to: 44 });
+          M.wood(u + 0.05, 0.6);
+          hiss(u + 0.05, 0.09, 0.4, 900, 0.8, { to: 500 });
+          if (i % 2 == 0) M.metal(u + 0.07, 0.2);
         }
+        X.creak(t + 0.3, 0.26);
         const k = ['metal', 'wood', 'glass', 'plastic', 'beads', 'ball', 'metal', 'crisp'];
         for (let i = 0; i < (q ? 5 : 16); i++) M[any(...k)](t + 0.12 + i * r(0.05, 0.09), r(0.2, 0.5));
         if (!q) tone(240, t + 0.5, 0.7, 0.16, { w: 'triangle', to: 120 });

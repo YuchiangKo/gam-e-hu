@@ -461,39 +461,6 @@ for (const [a, b] of JUNC) {
         bx('trim', x - 10 + k * 6.4, 4.9 + y * 2.5, -478, 6, 2.4, 3, CO[(k * 3 + y + i) % 6]);
   }
 }
-// 兩側山坡：樹和聚落
-for (const [cx, cz, w, d, h, sd] of [
-  [-150, -420, 230, 220, 70, -1],
-  [215, -560, 250, 200, 92, 1],
-]) {
-  const f = (u, v) =>
-    (bump(u, v, sd * 0.3, -0.1, 2.2) * 0.95 + bump(u, v, -sd * 0.35, 0.15, 5) * 0.5) *
-      (1 + 0.07 * Math.sin(u * 17 + v * 13)) -
-    0.16;
-  hill(cx, cz, w, d, h, f, ['#34583a', '#4e6e40', '#7d7460']);
-  for (let i = 0; i < (MOB ? 50 : 120); i++) {
-    const u = Q(0.8, -0.8),
-      v = Q(0.75, -0.1),
-      y = Math.max(0, f(u, v)) * h - 3;
-    if (y < 1 || y > h * 0.62) continue;
-    const a = Q(7, 4),
-      b = Q(8, 4),
-      x = cx + (u * w) / 2,
-      z = cz + (v * d) / 2;
-    put0('house' + (i % 3), x, SEA + y + b * 0.35, z, a, b, a, PAL[(Q() * 9) | 0], Q(0.5, -0.5));
-    put0(
-      'hroof',
-      x,
-      SEA + y + b * 0.86,
-      z,
-      a * 1.12,
-      0.7,
-      a * 1.12,
-      ['#8f4433', '#5f6f78', '#3f5f52'][(Q() * 3) | 0],
-      0,
-    );
-  }
-}
 // 海灘：椰子樹、林投、消波塊、陽傘、漁船
 {
   const g = (x, s) => height(s) + side(x),
@@ -950,9 +917,6 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     pot: [cyl, mat('#fff')],
     leaf: [foliage(MOB ? 50 : 90, 0.5, 0.78), leafM()],
     flow: [foliage(MOB ? 50 : 90, 0.5, 0.78), leafM()],
-    ...Object.fromEntries(
-      ['house0', 'house1', 'house2', 'hroof'].map((k) => [k, [cube, mat('#fff', { roughness: 0.7 })]]),
-    ),
     tree: [foliage(MOB ? 14 : 26, 0.6, 0.92), leafM()],
     crown: [foliage(MOB ? 140 : 330, 0.27, 0.72), leafM()],
     rock: [new T.TetrahedronGeometry(1), mat('#fff', { flatShading: true })],

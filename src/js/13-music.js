@@ -451,7 +451,10 @@ const near = (n, k, v) => {
     sfx(n, k, v);
   }
 };
-let gig = 0;
+let gig = 0,
+  turn = 0,
+  clickT = 0,
+  creakT = 0;
 function hum() {
   if (!snd || AC.state != 'running') return;
   const t = AC.currentTime,
@@ -467,21 +470,28 @@ function hum() {
     0.25,
   );
   {
-    const w = S.q == 2 ? 0 : S.q == 1 ? 0.5 + 0.5 * Math.sign(Math.sin(t * 21)) : 0.6 + 0.4 * Math.sin(t * 13),
-      f =
-        (S.q == 0 ? 1080 : 900) *
-        (0.62 + 0.5 * Math.min(1, vv)) *
-        (1 + (S.q == 0 ? 0.13 : 0.035) * Math.sin(t * (S.q == 0 ? 11 : 6.5))) *
-        (0.72 + 0.28 * Math.min(1, S.slow));
-    snd.sq.g.setTargetAtTime(
-      dr * clamp(vv * 1.5, 0, 1) * 0.42 * (S.q == 2 ? 1 : 0.35 + 0.65 * w),
-      t,
-      dr ? 0.018 : 0.035,
-    );
-    for (const [o, k] of snd.sq.os) o.setTargetAtTime(f * k, t, 0.02);
-    snd.sq.b.setTargetAtTime(f * 1.7, t, 0.03);
-    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.62, t, dr ? 0.04 : 0.12);
-    snd.sand.f.setTargetAtTime(1300 + vv * 1500, t, 0.05);
+    // 失敗時煞車一頓一頓的，剛剛好時平穩
+    const spin = 0.5 + 0.5 * Math.sin((turn += dr * S.v * 0.035)),
+      w = S.q == 2 ? 0.75 + 0.25 * spin : S.q == 1 ? 0.45 + 0.55 * spin : 0.25 + 0.75 * spin * spin,
+      go = dr * Math.min(1, vv * 1.4);
+    snd.rub.g.setTargetAtTime(go * w * 1.1, t, dr ? 0.02 : 0.05);
+    snd.rub.f.setTargetAtTime(430 + vv * 420, t, 0.05);
+    snd.groan.g.setTargetAtTime(go * w * (S.q == 2 ? 0.07 : 0.13), t, 0.04);
+    for (const [o, k] of snd.groan.os) o.setTargetAtTime((170 + vv * 170) * k, t, 0.05);
+    if (dr) {
+      // 鏈條空轉：車越慢，喀喀聲越稀疏
+      if (clickT < t - 0.2) clickT = t + 0.05;
+      while (clickT < t + 0.06) {
+        snd.click(clickT, 0.3);
+        clickT += clamp(0.5 / Math.max(S.v, 0.5), 0.03, 0.22);
+      }
+      if (t > creakT) {
+        snd.creak(t + 0.01, S.q == 2 ? 0.12 : 0.24);
+        creakT = t + (S.q == 2 ? R(0.7, 0.45) : R(0.4, 0.22));
+      }
+    }
+    snd.sand.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.42, t, dr ? 0.04 : 0.12);
+    snd.sand.f.setTargetAtTime(1000 + vv * 1000, t, 0.05);
     snd.grind.g.setTargetAtTime(dr * Math.min(1, vv * 1.2) * 0.75, t, 0.04);
   }
   snd.wave.f.setTargetAtTime(430 + 260 * Math.sin(t * 0.85), t, 0.3);
