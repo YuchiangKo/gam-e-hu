@@ -360,7 +360,42 @@ try {
   quiet = mute;
   vol = clamp(+(localStorage.getItem('gamvol') ?? 1), 0, 1) || 1;
 } catch {}
+// iPhone 開靜音模式時，網頁聲音預設會被擋掉；宣告成「播放」就和影片一樣有聲音。
+// 舊版 iOS 沒有這個設定，改放一段無聲的音檔，效果相同
+let tape = null;
+const loud = () => {
+  const on = !(mute && quiet) && !paused,
+    as = navigator.audioSession;
+  if (as) {
+    as.type = on ? 'playback' : 'auto';
+    return;
+  }
+  if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+  if (!tape && on) {
+    const n = 8000,
+      b = new Uint8Array(44 + n).fill(128),
+      d = new DataView(b.buffer),
+      w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+    w(0, 'RIFF');
+    d.setUint32(4, 36 + n, true);
+    w(8, 'WAVEfmt ');
+    d.setUint32(16, 16, true);
+    d.setUint16(20, 1, true);
+    d.setUint16(22, 1, true);
+    d.setUint32(24, 8000, true);
+    d.setUint32(28, 8000, true);
+    d.setUint16(32, 1, true);
+    d.setUint16(34, 8, true);
+    w(36, 'data');
+    d.setUint32(40, n, true);
+    tape = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' })));
+    tape.loop = true;
+  }
+  if (on) tape.play().catch(() => {});
+  else tape?.pause();
+};
 const wake = () => {
+    loud();
     if (!AC) {
       const K = window.AudioContext || window.webkitAudioContext;
       if (!K) return;
@@ -395,8 +430,10 @@ const wake = () => {
     try {
       localStorage.setItem(k, v ? '0' : '1');
     } catch {}
-    if (mute && quiet) AC?.suspend();
-    else if (!paused) wake();
+    if (mute && quiet) {
+      AC?.suspend();
+      loud();
+    } else if (!paused) wake();
   },
   setMute = (v) => {
     mute = quiet = v;

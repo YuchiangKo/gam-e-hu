@@ -129,7 +129,8 @@ upgrade('街景', async () => {
   for (const o of lotMesh.mbody) {
     const r = new T.InstancedMesh(p.scoot_rest.geometry, p.scoot_rest.material, o.count);
     r.instanceMatrix = o.instanceMatrix;
-    r.receiveShadow = r.castShadow = true;
+    r.receiveShadow = true;
+    r.castShadow = !MOB;
     r.computeBoundingSphere();
     scene.add(r);
     tiny.push([tiny.find((t) => t[1] == o)[0], r]);

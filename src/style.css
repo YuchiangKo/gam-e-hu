@@ -453,16 +453,6 @@ button:focus-visible {
 #bill .cash b {
   font-size: 18px;
 }
-#turn {
-  margin: 10px 0 0;
-  font-size: 14px;
-  display: none;
-}
-@media (orientation: portrait) and (pointer: coarse) {
-  #turn {
-    display: block;
-  }
-}
 #bill {
   --z: 9px;
   right: max(20px, 5vw);

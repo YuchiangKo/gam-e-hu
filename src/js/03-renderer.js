@@ -7,7 +7,6 @@ ren.toneMapping = T.AgXToneMapping;
 ren.toneMappingExposure = EXPO;
 ren.shadowMap.enabled = true;
 ren.shadowMap.type = MOB ? T.PCFShadowMap : T.PCFSoftShadowMap;
-ren.shadowMap.autoUpdate = !MOB;
 const scene = new T.Scene();
 scene.fog = new T.Fog('#d3dde0', 40, 860);
 const cam = new T.PerspectiveCamera(58, 1, 0.1, 1400);

@@ -463,16 +463,6 @@ button:focus-visible {
 #bill .cash b {
   font-size: 18px;
 }
-#turn {
-  margin: 10px 0 0;
-  font-size: 14px;
-  display: none;
-}
-@media (orientation: portrait) and (pointer: coarse) {
-  #turn {
-    display: block;
-  }
-}
 #bill {
   --z: 9px;
   right: max(20px, 5vw);
@@ -793,7 +783,7 @@ body:has(#gauge:not([hidden])) #hint {
 <div id="hud" hidden><div class="hud" id="sp"><b>0</b> km/h</div><div id="lost"></div><div class="hud" id="lf">車上還有<br><b>30</b> 件</div></div>
 <div id="ctl" class="idle"><button id="bp" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bs" aria-label="音量" aria-pressed="true" aria-expanded="false" aria-controls="vol"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><button id="br" aria-label="重新開始"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4.5h-4.5"/></svg></button><div id="vol" hidden><input type="range" min="0" max="100" step="1" aria-label="音量，拉到底是靜音"></div></div><div id="pause" hidden><h2>暫停</h2><button id="res">繼續</button><button id="re2">重新開始</button><button id="menu2">換難度</button><p id="ph">P 繼續　R 重新開始　M 聲音</p></div>
 
-<div id="title"><h1>柑會赴？</h1><p class="sub">柑仔店，來得及嗎？</p><p class="cash" hidden>累積現金 <b></b></p><p id="how">基隆山城，一路下坡到海邊，貨沒綁。← → 閃障礙，可以鑽車縫，也可以騎上人行道。急轉會把貨甩出去，到沙灘按空白鍵甩尾。P 暫停，R 重來，M 靜音，喇叭可以調音量。手機按畫面左右兩側，甩尾點一下。</p><div class="lv"><button id="go2"><b>行人地獄</b></button><button id="go"><b>簡單</b></button></div><p id="turn">手機橫著玩，視野更寬</p></div>
+<div id="title"><h1>柑會赴？</h1><p class="sub">柑仔店，來得及嗎？</p><p class="cash" hidden>累積現金 <b></b></p><p id="how">基隆山城，一路下坡到海邊，貨沒綁。← → 閃障礙，可以鑽車縫，也可以騎上人行道。急轉會把貨甩出去，到沙灘按空白鍵甩尾。P 暫停，R 重來，M 靜音，喇叭可以調音量。手機按畫面左右兩側，甩尾點一下。</p><div class="lv"><button id="go2"><b>行人地獄</b></button><button id="go"><b>簡單</b></button></div></div>
 <div id="bill" hidden><div class="shop">柑會赴　柑仔店</div><h2>今日開店</h2><div class="meta"><span></span><span></span></div><ul></ul><strong></strong><p id="end"></p><p class="cash">累積現金 <b></b></p><div class="bar"></div><button id="again">再送一次</button><button id="menu" class="alt">換難度</button></div>
 <script type="module">
 // ===== src/js/01-setup.js =====
@@ -965,7 +955,6 @@ ren.toneMapping = T.AgXToneMapping;
 ren.toneMappingExposure = EXPO;
 ren.shadowMap.enabled = true;
 ren.shadowMap.type = MOB ? T.PCFShadowMap : T.PCFSoftShadowMap;
-ren.shadowMap.autoUpdate = !MOB;
 const scene = new T.Scene();
 scene.fog = new T.Fog('#d3dde0', 40, 860);
 const cam = new T.PerspectiveCamera(58, 1, 0.1, 1400);
@@ -2477,7 +2466,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     });
     o.castShadow =
       !/zebra|glow|lamp|shop|shut|rock|maj|hub|tree|mseat|glass|fas|sign/.test(kn) &&
-      !(MOB && /grille|trim|leaf|tree|ac$/.test(kn));
+      !(MOB && /grille|trim|leaf|tree|ac$|^frame$|^util$|^flow$|^tank$/.test(kn)); // 手機：小東西不投影，省下來讓影子每格更新
     o.receiveShadow = !/lamp|glow/.test(kn);
     o.computeBoundingSphere();
     (lotMesh[kn] ??= []).push(o);
@@ -6370,7 +6359,42 @@ try {
   quiet = mute;
   vol = clamp(+(localStorage.getItem('gamvol') ?? 1), 0, 1) || 1;
 } catch {}
+// iPhone 開靜音模式時，網頁聲音預設會被擋掉；宣告成「播放」就和影片一樣有聲音。
+// 舊版 iOS 沒有這個設定，改放一段無聲的音檔，效果相同
+let tape = null;
+const loud = () => {
+  const on = !(mute && quiet) && !paused,
+    as = navigator.audioSession;
+  if (as) {
+    as.type = on ? 'playback' : 'auto';
+    return;
+  }
+  if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+  if (!tape && on) {
+    const n = 8000,
+      b = new Uint8Array(44 + n).fill(128),
+      d = new DataView(b.buffer),
+      w = (o, s) => [...s].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+    w(0, 'RIFF');
+    d.setUint32(4, 36 + n, true);
+    w(8, 'WAVEfmt ');
+    d.setUint32(16, 16, true);
+    d.setUint16(20, 1, true);
+    d.setUint16(22, 1, true);
+    d.setUint32(24, 8000, true);
+    d.setUint32(28, 8000, true);
+    d.setUint16(32, 1, true);
+    d.setUint16(34, 8, true);
+    w(36, 'data');
+    d.setUint32(40, n, true);
+    tape = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' })));
+    tape.loop = true;
+  }
+  if (on) tape.play().catch(() => {});
+  else tape?.pause();
+};
 const wake = () => {
+    loud();
     if (!AC) {
       const K = window.AudioContext || window.webkitAudioContext;
       if (!K) return;
@@ -6405,8 +6429,10 @@ const wake = () => {
     try {
       localStorage.setItem(k, v ? '0' : '1');
     } catch {}
-    if (mute && quiet) AC?.suspend();
-    else if (!paused) wake();
+    if (mute && quiet) {
+      AC?.suspend();
+      loud();
+    } else if (!paused) wake();
   },
   setMute = (v) => {
     mute = quiet = v;
@@ -9998,8 +10024,10 @@ const pause = (v) => {
     if (v && S.mode != 'run' && S.mode != 'stop') return;
     paused = v;
     $('#pause').hidden = !v;
-    if (v) AC?.suspend();
-    else if (!(mute && quiet)) AC?.resume();
+    if (v) {
+      AC?.suspend();
+      loud();
+    } else if (AC) wake();
     held.clear();
     S.steer = 0;
     if (v) $('#res').focus({ preventScroll: true });
@@ -10018,6 +10046,11 @@ $('#br').onclick = $('#re2').onclick = again;
 addEventListener('visibilitychange', () => {
   if (document.hidden) pause(true);
 });
+// 接完電話、切回來後聲音可能停住：點一下就恢復
+for (const n of ['touchend', 'click'])
+  addEventListener(n, () => {
+    if (AC && !paused && AC.state != 'running') wake();
+  });
 if (MOB) $('#ph').hidden = true;
 const held = new Map(),
   steer = () => {
@@ -10090,8 +10123,7 @@ $('#menu').onclick = $('#menu2').onclick = () => {
   $('#ctl').className = 'idle';
 };
 const D = 1 / 120;
-let tick = 0,
-  last = 0,
+let last = 0,
   acc = 0,
   fn = 0,
   ft = 0;
@@ -10128,7 +10160,6 @@ function frame(t) {
   last = t;
   if (window.__hold || paused) return;
   advance(Math.min(0.05, raw));
-  if (MOB) ren.shadowMap.needsUpdate = !!(++tick & 1);
   ren.render(scene, cam);
   fn++;
   ft += raw;
@@ -10748,7 +10779,8 @@ upgrade('街景', async () => {
   for (const o of lotMesh.mbody) {
     const r = new T.InstancedMesh(p.scoot_rest.geometry, p.scoot_rest.material, o.count);
     r.instanceMatrix = o.instanceMatrix;
-    r.receiveShadow = r.castShadow = true;
+    r.receiveShadow = true;
+    r.castShadow = !MOB;
     r.computeBoundingSphere();
     scene.add(r);
     tiny.push([tiny.find((t) => t[1] == o)[0], r]);

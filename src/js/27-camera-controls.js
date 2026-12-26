@@ -95,8 +95,10 @@ const pause = (v) => {
     if (v && S.mode != 'run' && S.mode != 'stop') return;
     paused = v;
     $('#pause').hidden = !v;
-    if (v) AC?.suspend();
-    else if (!(mute && quiet)) AC?.resume();
+    if (v) {
+      AC?.suspend();
+      loud();
+    } else if (AC) wake();
     held.clear();
     S.steer = 0;
     if (v) $('#res').focus({ preventScroll: true });
@@ -115,6 +117,11 @@ $('#br').onclick = $('#re2').onclick = again;
 addEventListener('visibilitychange', () => {
   if (document.hidden) pause(true);
 });
+// 接完電話、切回來後聲音可能停住：點一下就恢復
+for (const n of ['touchend', 'click'])
+  addEventListener(n, () => {
+    if (AC && !paused && AC.state != 'running') wake();
+  });
 if (MOB) $('#ph').hidden = true;
 const held = new Map(),
   steer = () => {
@@ -187,8 +194,7 @@ $('#menu').onclick = $('#menu2').onclick = () => {
   $('#ctl').className = 'idle';
 };
 const D = 1 / 120;
-let tick = 0,
-  last = 0,
+let last = 0,
   acc = 0,
   fn = 0,
   ft = 0;
@@ -225,7 +231,6 @@ function frame(t) {
   last = t;
   if (window.__hold || paused) return;
   advance(Math.min(0.05, raw));
-  if (MOB) ren.shadowMap.needsUpdate = !!(++tick & 1);
   ren.render(scene, cam);
   fn++;
   ft += raw;

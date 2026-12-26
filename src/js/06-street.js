@@ -1134,7 +1134,7 @@ const leafM = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.Dou
     });
     o.castShadow =
       !/zebra|glow|lamp|shop|shut|rock|maj|hub|tree|mseat|glass|fas|sign/.test(kn) &&
-      !(MOB && /grille|trim|leaf|tree|ac$/.test(kn));
+      !(MOB && /grille|trim|leaf|tree|ac$|^frame$|^util$|^flow$|^tank$/.test(kn)); // 手機：小東西不投影，省下來讓影子每格更新
     o.receiveShadow = !/lamp|glow/.test(kn);
     o.computeBoundingSphere();
     (lotMesh[kn] ??= []).push(o);
