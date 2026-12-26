@@ -205,12 +205,6 @@ button:focus-visible {
   padding: 6px 0;
   border-block: 1px dashed #8a7c6a;
 }
-#bill .x {
-  color: #857866;
-}
-#bill .x span:first-child {
-  text-decoration: line-through;
-}
 #bill strong {
   display: block;
   text-align: center;
@@ -218,12 +212,6 @@ button:focus-visible {
 }
 #bill button {
   width: 100%;
-}
-#bill .two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 16px;
-  font-size: 13px;
 }
 @media (max-width: 600px) {
   #bill {
@@ -487,9 +475,11 @@ button:focus-visible {
 }
 #bill {
   --z: 9px;
-  right: max(24px, 13vw);
-  width: min(330px, calc(100vw - 32px));
-  padding: 24px 24px 20px;
+  right: max(20px, 5vw);
+  width: min(480px, calc(100vw - 32px));
+  max-height: 97dvh;
+  box-sizing: border-box;
+  padding: 26px 30px 22px;
   font-size: 16px;
   color: #2b2723;
   background:
@@ -514,13 +504,13 @@ button:focus-visible {
 #bill .shop {
   text-align: center;
   font:
-    900 25px/1.2 'Chiron GoRound TC',
+    900 34px/1.2 'Chiron GoRound TC',
     'Noto Sans TC',
     sans-serif;
   letter-spacing: 0.06em;
 }
 #bill h2 {
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.3em;
   text-indent: 0.3em;
@@ -530,19 +520,38 @@ button:focus-visible {
 #bill .meta {
   display: flex;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 14px;
   color: #7a7065;
   font-variant-numeric: tabular-nums;
   margin-bottom: 6px;
 }
 #bill ul {
-  padding: 8px 0;
+  padding: 10px 0;
+  columns: 2;
+  column-gap: 30px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+#bill li {
+  break-inside: avoid;
+  white-space: nowrap;
+}
+#bill .gift {
+  column-span: all;
+  font-weight: 700;
+}
+/* 掉在路上的貨：紅筆槓掉 */
+#bill .x {
+  color: #a0968a;
+}
+#bill .x span {
+  text-decoration: line-through #c8321f 2px;
 }
 #bill li span:last-child {
   font-variant-numeric: tabular-nums;
 }
 #bill strong {
-  font-size: 27px;
+  font-size: 34px;
   line-height: 1.25;
   margin: 10px 0 2px;
 }
@@ -559,32 +568,135 @@ button:focus-visible {
     transparent 13px 15px
   );
 }
+/* 直拿的手機 */
 @media (max-width: 600px) {
   #bill {
     right: 16px;
     top: auto;
     bottom: 8px;
     transform: none;
-    max-height: 62vh;
+    max-height: 92dvh;
     padding: 14px 18px 18px;
+  }
+  #bill .shop {
+    font-size: 24px;
+  }
+  #bill ul {
     font-size: 14px;
+    line-height: 1.35;
+    column-gap: 18px;
   }
   #bill .bar {
     height: 18px;
     margin: 6px 0 8px;
   }
   #bill strong {
-    font-size: 22px;
+    font-size: 24px;
     margin: 4px 0 0;
   }
 }
-#fade {
-  position: fixed;
-  inset: 0;
-  background: #fff;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.35s;
+/* 矮一點的電腦視窗：省掉條碼 */
+@media (max-height: 880px) {
+  #bill .bar {
+    display: none;
+  }
+  #bill ul {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+}
+@media (max-height: 770px) {
+  #bill {
+    padding-block: 16px;
+  }
+  #bill .shop {
+    font-size: 28px;
+  }
+  #bill ul {
+    font-size: 13.5px;
+    line-height: min(18px, (97dvh - 372px) / 16); /* 最多 16 行，剛好排滿 */
+  }
+  #bill strong {
+    font-size: 28px;
+    margin-top: 4px;
+  }
+}
+/* 橫拿的手機：品項排三欄，按鈕並排 */
+@media (max-height: 620px) and (min-width: 601px) {
+  #bill {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    align-items: baseline;
+    right: max(12px, env(safe-area-inset-right));
+    width: min(430px, 60vw);
+    padding: 8px 18px 12px;
+  }
+  #bill .shop {
+    font-size: 21px;
+  }
+  #bill h2 {
+    margin: 0;
+  }
+  #bill .meta,
+  #bill ul,
+  #bill strong {
+    grid-column: 1 / -1;
+  }
+  #bill .meta {
+    font-size: 11px;
+    margin: 0 0 3px;
+    padding-right: 34px; /* 讓開喇叭按鈕 */
+  }
+  #bill ul {
+    columns: 3;
+    column-gap: 14px;
+    padding: 4px 0;
+    margin: 0;
+    font-size: clamp(10.5px, 3.4dvh, 13px);
+    line-height: min(17px, (97dvh - 185px) / 11); /* 最多 11 行 */
+  }
+  #bill .x span {
+    text-decoration-thickness: 1px;
+  }
+  #bill strong {
+    font-size: 23px;
+    margin: 2px 0 0;
+  }
+  #bill p,
+  #bill .cash {
+    border: 0;
+    padding: 0;
+    margin: 0 0 6px;
+    font-size: 13px;
+  }
+  #bill .cash b {
+    font-size: 14px;
+  }
+  #bill button {
+    margin: 0;
+    min-height: 40px;
+    padding-block: 6px;
+  }
+}
+@media (max-height: 350px) and (min-width: 601px) {
+  #bill .shop {
+    font-size: 18px;
+  }
+  #bill ul {
+    line-height: calc((97dvh - 175px) / 11);
+  }
+  #bill strong {
+    font-size: 19px;
+  }
+  #bill p,
+  #bill .cash {
+    margin-bottom: 3px;
+  }
+  #bill button {
+    min-height: 34px;
+    padding-block: 3px;
+  }
 }
 /* 甩尾提示：和「叭！」同一種字、同一個位置 */
 #gauge {
@@ -9748,13 +9860,22 @@ function bill() {
       return li;
     };
   let sum = 0;
-  const kept = Object.keys(KINDS)
-    .map((id) => {
-      const k = items.filter((i) => i.id == id && i.in).length;
-      sum += k * KINDS[id].price;
-      return k ? row(KINDS[id].name, '$' + k * KINDS[id].price) : null;
-    })
-    .filter(Boolean);
+  // 出發時的貨全部列出來：送到的在前，掉的在後、用紅筆槓掉
+  const kept = [],
+    lost = [];
+  for (const id in KINDS) {
+    const { name, price } = KINDS[id];
+    for (const i of items) {
+      if (i.id != id) continue;
+      if (i.in) sum += price;
+      (i.in ? kept : lost).push(row(name, '$' + price, !i.in));
+    }
+  }
+  if (!n) {
+    const gift = row('海浪送回：彈珠汽水', '$30');
+    gift.className = 'gift';
+    kept.unshift(gift);
+  }
   {
     const d = new Date(),
       z = (v) => String(v).padStart(2, '0'),
@@ -9762,8 +9883,7 @@ function bill() {
     m[0].textContent = `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
     m[1].textContent = '單號 ' + z((1 + R(98)) | 0) + z(R(99) | 0);
   }
-  $('#bill ul').className = n > 9 ? 'two' : '';
-  $('#bill ul').replaceChildren(...(n ? kept : [row('海浪送回：彈珠汽水', '$30')]));
+  $('#bill ul').replaceChildren(...kept, ...lost);
   money += sum;
   try {
     localStorage.setItem('gamadiam-cash', money);

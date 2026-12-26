@@ -108,13 +108,22 @@ function bill() {
       return li;
     };
   let sum = 0;
-  const kept = Object.keys(KINDS)
-    .map((id) => {
-      const k = items.filter((i) => i.id == id && i.in).length;
-      sum += k * KINDS[id].price;
-      return k ? row(KINDS[id].name, '$' + k * KINDS[id].price) : null;
-    })
-    .filter(Boolean);
+  // 出發時的貨全部列出來：送到的在前，掉的在後、用紅筆槓掉
+  const kept = [],
+    lost = [];
+  for (const id in KINDS) {
+    const { name, price } = KINDS[id];
+    for (const i of items) {
+      if (i.id != id) continue;
+      if (i.in) sum += price;
+      (i.in ? kept : lost).push(row(name, '$' + price, !i.in));
+    }
+  }
+  if (!n) {
+    const gift = row('海浪送回：彈珠汽水', '$30');
+    gift.className = 'gift';
+    kept.unshift(gift);
+  }
   {
     const d = new Date(),
       z = (v) => String(v).padStart(2, '0'),
@@ -122,8 +131,7 @@ function bill() {
     m[0].textContent = `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;
     m[1].textContent = '單號 ' + z((1 + R(98)) | 0) + z(R(99) | 0);
   }
-  $('#bill ul').className = n > 9 ? 'two' : '';
-  $('#bill ul').replaceChildren(...(n ? kept : [row('海浪送回：彈珠汽水', '$30')]));
+  $('#bill ul').replaceChildren(...kept, ...lost);
   money += sum;
   try {
     localStorage.setItem('gamadiam-cash', money);
